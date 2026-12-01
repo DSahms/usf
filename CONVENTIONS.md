@@ -54,7 +54,7 @@ usf/
 ## Logging
 - Structured JSON only. One root logger.
 - Fields on every line: `ts`, `level`, `logger`, `msg`, `correlation_id`,
-  `project_id` (when known), `event_id` (when known).
+  `project_id` (null when unavailable), `event_id` (null when unavailable).
 - No secret values. `Secret.__repr__`/`__str__` return `<redacted>`.
 
 ## Testing
@@ -78,6 +78,12 @@ usf/
 `pyproject.toml`. Migrations already applied at the base ref.
 
 ## Style
-- `ruff` clean, `mypy --strict` clean. No `# type: ignore` without a reason
-  comment.
+- `ruff` clean, `mypy --strict` clean on source paths only. No `# type: ignore`
+  without a reason comment.
 - No globals. No mutable default arguments. No `eval`/`exec`.
+
+## Quality-gate scope
+- Source paths are `usf/` (when it exists) plus `scripts/` and `tests/`.
+- Frozen `acceptance/` is excluded from ruff, ruff-format, mypy, and coverage.
+  Behavior is enforced by pytest; source hygiene is approver-owned (ADR 0018).
+- Slice 0: scope is `scripts tests` (no `usf/` yet). Slice 1 onward: `usf scripts tests`.
