@@ -10,6 +10,6 @@ test:
 	pytest tests -v
 
 lint:
-	ruff check usf scripts tests
-	ruff format --check usf scripts tests
-	mypy usf scripts tests
+	ruff check scripts tests
+	ruff format --check scripts tests
+	mypy scripts tests
