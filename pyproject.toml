@@ -1,0 +1,53 @@
+[project]
+name = "usf"
+version = "0.0.0"
+description = "Unified Software Factory — Foundation Release"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "sqlalchemy>=2.0.30,<2.1",
+    "alembic>=1.13.0,<1.14",
+    "psycopg[binary]>=3.1.0,<4.0",
+    "pydantic>=2.7.0,<3.0",
+    "pydantic-settings>=2.3.0,<3.0",
+    "litellm>=1.40.0,<2.0",
+    "click>=8.1.0,<9.0",
+    "uuid6>=2024.1.12,<2025",
+    "opentelemetry-api>=1.24.0,<2.0",
+    "opentelemetry-sdk>=1.24.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0,<9.0",
+    "hypothesis>=6.100.0,<7.0",
+    "ruff>=0.5.0,<0.6",
+    "mypy>=1.10.0,<2.0",
+]
+
+[project.scripts]
+usf = "usf.cli.main:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["usf*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "acceptance"]
+addopts = "-ra --strict-markers"
+markers = ["integration: integration tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+disallow_untyped_defs = true

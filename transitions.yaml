@@ -1,0 +1,64 @@
+# transitions.yaml — active subset for the Foundation Release.
+# Changing which transitions are active is a data change here, not a code change.
+# Exception transitions are always active from any live phase.
+
+version: 1
+active_phases:
+  - intake
+  - analysis
+  - spec_draft
+  - specification_approval
+
+terminal_phase: specification_approval
+
+transitions:
+  - id: intake_to_analysis
+    from: intake
+    to: analysis
+    trigger: orchestrator
+    requires: [intake_artifact_admitted]
+
+  - id: analysis_to_spec_draft
+    from: analysis
+    to: spec_draft
+    trigger: orchestrator
+    requires: [requirements_artifact_admitted, contract_validated]
+
+  - id: spec_draft_to_specification_approval
+    from: spec_draft
+    to: specification_approval
+    trigger: admin_signal
+    requires: [actor_role_administrator, spec_draft_artifact_exists]
+
+exception_transitions:
+  - id: any_to_paused
+    from: "*"
+    to: paused
+    trigger: system
+  - id: any_to_escalated
+    from: "*"
+    to: escalated
+    trigger: system
+  - id: any_to_failed
+    from: "*"
+    to: failed
+    trigger: system
+  - id: any_to_cancelled
+    from: "*"
+    to: cancelled
+    trigger: admin_signal
+  - id: paused_to_previous
+    from: paused
+    to: "$previous_phase"
+    trigger: admin_signal
+    requires: [actor_role_administrator]
+
+inactive_phases:
+  - planning
+  - architecture
+  - production
+  - integration_qc
+  - documentation_packaging
+  - delivery
+  - customer_acceptance
+  - payment_closure
