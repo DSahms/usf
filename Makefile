@@ -1,0 +1,15 @@
+.PHONY: accept-0 accept-15 test lint
+
+accept-0:
+	pytest acceptance/accept-00 -v --import-mode=importlib
+
+accept-15:
+	pytest acceptance/accept-15 -v --import-mode=importlib
+
+test:
+	pytest tests -v
+
+lint:
+	ruff check scripts tests
+	ruff format --check scripts tests
+	mypy scripts tests
