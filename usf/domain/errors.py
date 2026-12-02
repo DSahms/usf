@@ -1,0 +1,16 @@
+"""Domain error hierarchy (CONVENTIONS.md)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+class USFError(Exception):
+    """Base error. Tests assert on ``code``, never on ``message``."""
+
+    code = "usf_error"
+
+    def __init__(self, message: str = "", context: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.context: dict[str, Any] = dict(context) if context else {}
