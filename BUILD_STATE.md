@@ -68,6 +68,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 15: related slices may be batched into one dispatch (10a+10b, 11a-c, 13a-c) under a size cap; approver still runs every gate and makes every tag
 - Ruling 16: live LiteLLM adapter reads API keys from env vars directly; usf.secrets wiring deferred to executor slice
 - Ruling 17: tag v0.10 was created with no Slice 9 code behind it and is VOID. Clean baseline is v0.10.2. Slice 9 will be accepted as v0.11. Tags are never deleted or reused.
+- Ruling 18: the Two-Step Loop workflow is documented in docs/TWO_STEP_LOOP.md and is the standard slice cycle
 
 ## Interface notes
 - `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param — accepted for Foundation)
