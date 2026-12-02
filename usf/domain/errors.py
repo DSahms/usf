@@ -50,3 +50,33 @@ class ConfigNotFound(USFError):
     """No registry entry (or version) matches the requested name."""
 
     code = "config_not_found"
+
+
+class GatewayError(USFError):
+    """The model gateway call failed."""
+
+    code = "gateway_error"
+
+
+class LiveDisabled(GatewayError):
+    """A live provider call was attempted without USF_LIVE_SMOKE=1."""
+
+    code = "live_disabled"
+
+
+class MissingApiKey(GatewayError):
+    """No API key value could be resolved for the requested ref."""
+
+    code = "missing_api_key"
+
+
+class CostUnknown(USFError):
+    """No price is known for the model; the call fails closed."""
+
+    code = "cost_unknown"
+
+
+class BudgetExceeded(USFError):
+    """A cell or agent budget was reached or exceeded."""
+
+    code = "budget_exceeded"
