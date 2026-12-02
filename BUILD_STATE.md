@@ -9,7 +9,8 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 02 | SQLAlchemy, Alembic, projects table | accepted | v0.3 | 5/5 | none |
 | 03 | Events (partitioned), outbox, idempotency | accepted | v0.4 | 8/8 | none |
 | 04 | Domain FSM: phases, transitions, guards | accepted | v0.5 | 25/25 | none |
-| 05 | WorkflowEngine protocol + PG reference impl | not dispatched | — | — | — |
+| 05 | WorkflowEngine protocol + PG reference impl | accepted | v0.6 | 9/9 | none |
+| 06 | Artifact registry + content-addressed store | not dispatched | — | — | — |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
 
@@ -20,3 +21,8 @@ Statuses: not dispatched · dispatched · in review · accepted · rejected · r
 - 2026-12-01: v0.3 = slice 2 accepted (5/5) + slice-3 seed
 - 2026-12-02: v0.4 = slice 3 accepted (8/8) + slice-4 seed
 - 2026-12-02: v0.5 = slice 4 accepted (25/25) + slice-5 seed
+- 2026-12-02: v0.6 = slice 5 accepted (9/9) + slice-6 seed
+
+## Interface notes
+- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session). Before slice 7.5 freeze, evaluate whether to add `session` param. Noted for review.
+- Idempotency caching for workflow signals: replay stored success only when the current execution phase equals the phase that success produced. Failed signals never persist.
