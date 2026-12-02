@@ -31,6 +31,30 @@ class Project(Base):
     phase: Mapped[str] = mapped_column(String, nullable=False)
 
 
+class WorkflowExecution(Base):
+    """A durable workflow execution row (Slice 5)."""
+
+    __tablename__ = "workflow_executions"
+
+    execution_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid7
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    current_phase: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+    )
+
+
 class Event(Base):
     """An audit-ledger event row. Partitioned monthly by created_at (see ADR 0005)."""
 
