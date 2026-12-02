@@ -11,6 +11,9 @@ import click
 
 from usf.correlation import bind, new_correlation_id
 from usf.logging import configure_logging
+from usf.settings import load_env_local
+
+load_env_local()
 
 logger = logging.getLogger("usf.cli")
 
