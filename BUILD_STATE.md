@@ -11,7 +11,8 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 04 | Domain FSM: phases, transitions, guards | accepted | v0.5 | 25/25 | none |
 | 05 | WorkflowEngine protocol + PG reference impl | accepted | v0.6 | 9/9 | none |
 | 06 | Artifact registry + local CAS | accepted | v0.7 | 7/7 | none |
-| 7a | Contract base + schema versioning | not dispatched | — | — | — |
+| 7a | Contract base + schema versioning | accepted | v0.7a | 7/7 | none |
+| 7b | Traceability fields + property tests | not dispatched | — | — | — |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
 
@@ -24,8 +25,9 @@ Statuses: not dispatched · dispatched · in review · accepted · rejected · r
 - 2026-12-02: v0.5 = slice 4 accepted (25/25) + slice-5 seed
 - 2026-12-02: v0.6 = slice 5 accepted (9/9) + slice-6 seed
 - 2026-12-02: v0.7 = slice 6 accepted (7/7) + slice-7a seed
+- 2026-12-02: v0.7a = slice 7a accepted (7/7) + slice-7b seed
 
 ## Interface notes
-- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session). Before slice 7.5 freeze, evaluate whether to add `session` param.
-- Idempotency caching for workflow signals: replay stored success only when the current execution phase equals the phase that success produced. Failed signals never persist.
-- `LocalCasStore.list_orphans` reports real hashes on disk without referencing a DB row; `PgArtifactStore.list_orphans` scans shards against referenced hashes. No sweep implemented (ADR 0012).
+- `WorkflowEngine.signal()` opens its own session. Before 7.5 freeze, decide on session param.
+- Idempotency caching for workflow signals: replay success only when stored outcome phase matches current phase.
+- Contract registry invariants enforced at class definition (ADR 0009).
