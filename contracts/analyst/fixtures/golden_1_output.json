@@ -1,0 +1,29 @@
+{
+  "project_id": "00000000-0000-7000-8000-000000000001",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "text": "The tool converts a CSV file to JSON given an input path and an output path.",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Given a valid CSV and both paths, a JSON file is written at the output path.",
+        "Each CSV row becomes one JSON object keyed by the header names."
+      ],
+      "source_refs": ["00000000-0000-7000-8000-0000000000a1"],
+      "confidence": 1.0
+    },
+    {
+      "id": "REQ-002",
+      "text": "Invalid rows are reported to the user and are never silently dropped.",
+      "priority": "must",
+      "acceptance_criteria": [
+        "A row with the wrong column count is listed in the error report with its line number.",
+        "The count of reported rows equals the count of rows excluded from the output."
+      ],
+      "source_refs": ["00000000-0000-7000-8000-0000000000a1"],
+      "confidence": 0.9
+    }
+  ],
+  "assumptions": [],
+  "open_questions": []
+}

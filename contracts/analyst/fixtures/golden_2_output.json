@@ -1,0 +1,28 @@
+{
+  "project_id": "00000000-0000-7000-8000-000000000001",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "text": "A customer can select an available time slot to book a grooming appointment.",
+      "priority": "must",
+      "acceptance_criteria": [
+        "Only unbooked slots are offered.",
+        "A confirmed booking removes that slot from the available list."
+      ],
+      "source_refs": ["00000000-0000-7000-8000-0000000000a1"],
+      "confidence": 0.8
+    },
+    {
+      "id": "REQ-002",
+      "text": "The groomer can view all appointments scheduled for the next calendar day.",
+      "priority": "should",
+      "acceptance_criteria": [
+        "The view lists each appointment for tomorrow ordered by start time."
+      ],
+      "source_refs": ["00000000-0000-7000-8000-0000000000a1", "00000000-0000-7000-8000-0000000000a2"],
+      "confidence": 0.6
+    }
+  ],
+  "assumptions": ["Slots have a fixed length; the brief gives none."],
+  "open_questions": ["How are cancellations handled?", "Is payment taken at booking?"]
+}

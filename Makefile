@@ -43,3 +43,6 @@ lint:
 
 db-check:
 	powershell -File scripts/dev_db.ps1
+
+accept-8:
+	python -m pytest acceptance/accept-08 --import-mode=importlib -q

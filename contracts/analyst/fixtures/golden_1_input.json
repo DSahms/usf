@@ -1,0 +1,5 @@
+{
+  "brief_text": "Build a CLI tool that converts CSV files to JSON.\nIt must accept an input path and an output path.\nInvalid rows should be reported, not silently dropped.",
+  "project_id": "00000000-0000-7000-8000-000000000001",
+  "source_artifact_ids": ["00000000-0000-7000-8000-0000000000a1"]
+}

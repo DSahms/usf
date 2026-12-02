@@ -1,0 +1,5 @@
+{
+  "brief_text": "A small booking site for a dog groomer.\nCustomers pick a time slot.\nThe groomer wants to see tomorrow's appointments.",
+  "project_id": "00000000-0000-7000-8000-000000000001",
+  "source_artifact_ids": ["00000000-0000-7000-8000-0000000000a1", "00000000-0000-7000-8000-0000000000a2"]
+}
