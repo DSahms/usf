@@ -49,3 +49,6 @@ accept-8:
 
 accept-9:
 	python -m pytest acceptance/accept-09 -v --import-mode=importlib
+
+accept-10:
+	python -m pytest acceptance/accept-10 -v --import-mode=importlib

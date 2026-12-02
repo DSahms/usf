@@ -1,0 +1,36 @@
+"""Fixtures for slice 10 (10a gateway + 10b cost) acceptance tests."""
+from __future__ import annotations
+import os, subprocess, sys
+from pathlib import Path
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        pytest.fail("DATABASE_URL must be set for accept-10")
+    return url
+
+@pytest.fixture(scope="session")
+def engine(database_url: str) -> Engine:
+    return create_engine(database_url, future=True)
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_db(database_url: str) -> None:
+    env = os.environ.copy(); env["DATABASE_URL"] = database_url
+    r = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=REPO_ROOT, env=env, capture_output=True, text=True,
+    )
+    assert r.returncode == 0, f"alembic upgrade head failed:\n{r.stderr}"
+
+@pytest.fixture
+def session(engine: Engine):
+    with Session(engine) as s:
+        yield s
+        s.rollback()
