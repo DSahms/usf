@@ -12,7 +12,8 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 05 | WorkflowEngine protocol + PG reference impl | accepted | v0.6 | 9/9 | none |
 | 06 | Artifact registry + local CAS | accepted | v0.7 | 7/7 | none |
 | 7a | Contract base + schema versioning | accepted | v0.7a | 7/7 | none |
-| 7b | Traceability fields + property tests | not dispatched | — | — | — |
+| 7b | Traceability + property tests (Ruling 11) | accepted | v0.7b | 5/5 | none |
+| 7.5 | Walking skeleton + INTERFACE FREEZE | not dispatched | — | — | — |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
 
@@ -26,8 +27,11 @@ Statuses: not dispatched · dispatched · in review · accepted · rejected · r
 - 2026-12-02: v0.6 = slice 5 accepted (9/9) + slice-6 seed
 - 2026-12-02: v0.7 = slice 6 accepted (7/7) + slice-7a seed
 - 2026-12-02: v0.7a = slice 7a accepted (7/7) + slice-7b seed
+- 2026-12-02: v0.7a.1 = Ruling 11 amendment (cross-field rule removed)
+- 2026-12-02: v0.7b = slice 7b accepted (5/5) + slice-7.5 seed
 
 ## Interface notes
-- `WorkflowEngine.signal()` opens its own session. Before 7.5 freeze, decide on session param.
+- WorkflowEngine.signal() opens its own session (frozen signature carries no Session). Before 7.5 freeze, evaluate.
 - Idempotency caching for workflow signals: replay success only when stored outcome phase matches current phase.
 - Contract registry invariants enforced at class definition (ADR 0009).
+- TraceableContract fields are semantically independent (Ruling 11).
