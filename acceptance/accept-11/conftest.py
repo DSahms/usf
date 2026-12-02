@@ -1,4 +1,4 @@
-"""Fixtures for slice 11a-c (Ruling 20). Same DB pattern as accept-10."""
+"""Fixtures for slice 11a-c (Ruling 20, amended Ruling 21). Same DB pattern as accept-10."""
 from __future__ import annotations
 
 import os
@@ -7,6 +7,10 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+
+# Ruling 21: put this directory on sys.path so `from helpers import ...`
+# in test files resolves under any pytest import mode.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import pytest
 from sqlalchemy import create_engine

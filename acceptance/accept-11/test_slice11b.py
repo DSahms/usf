@@ -26,8 +26,8 @@ def test_retry_succeeds_after_two_failures(ns, session, world):
         type("R", (), {"user_prompt": world.input_bytes.decode(), "model": "fake-1"})()
     )
     gw = SequencedGateway([
-        ns.proto.GatewayError("transient-1"),
-        ns.proto.GatewayError("transient-2"),
+        ns.errors.GatewayError("transient-1"),
+        ns.errors.GatewayError("transient-2"),
         good,
     ])
     ex = ns.ex.PgExecutor(session=session, gateway=gw, prices=price_table(ns))
@@ -42,7 +42,7 @@ def test_retry_succeeds_after_two_failures(ns, session, world):
 def test_retry_exhausted_returns_error_no_artifact(ns, session, world):
     inv = make_invocation(ns, world)
     gw = SequencedGateway([
-        ns.proto.GatewayError("a"), ns.proto.GatewayError("b"), ns.proto.GatewayError("c"),
+        ns.errors.GatewayError("a"), ns.errors.GatewayError("b"), ns.errors.GatewayError("c"),
     ])
     ex = ns.ex.PgExecutor(session=session, gateway=gw, prices=price_table(ns))
     result = ex.execute(inv)

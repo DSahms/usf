@@ -1,6 +1,6 @@
 # Build State Ledger
 
-Authoritative record of slices. If this file and `git log` disagree, STOP â€” drift.
+Authoritative record of slices. If this file and `git log` disagree, STOP Ã¢â‚¬â€ drift.
 
 | Slice | Name | Status | Tag | Acceptance | Open questions |
 |---|---|---|---|---|---|
@@ -19,20 +19,20 @@ Authoritative record of slices. If this file and `git log` disagree, STOP â€�
 | 10 | Model gateway + cost (10a+10b) | accepted | v0.12 | - | - |
 | 11 | Executor (11a+11b+11c) | dispatched | - | - | - |
 
-Statuses: not dispatched Â· dispatched Â· in review Â· accepted Â· rejected Â· reverted.
+Statuses: not dispatched Ã‚Â· dispatched Ã‚Â· in review Ã‚Â· accepted Ã‚Â· rejected Ã‚Â· reverted.
 
 ## INTERFACE FREEZE ACTIVE (v0.8)
 
 The following six interfaces are frozen per ADR 0009. Any change requires:
 superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 
-- `WorkflowEngine` â€” start, signal, query, cancel, get_history
-- `EventWriter` â€” write
-- `ArtifactStore` â€” register, read, read_scoped, approve, get_parents,
+- `WorkflowEngine` Ã¢â‚¬â€ start, signal, query, cancel, get_history
+- `EventWriter` Ã¢â‚¬â€ write
+- `ArtifactStore` Ã¢â‚¬â€ register, read, read_scoped, approve, get_parents,
   get_children, list_orphans
-- `Contract` (base) â€” SCHEMA_VERSION, CONTRACT_TYPE, from_previous
-- `Executor` (stub) â€” execute
-- `Settings` â€” database_url, usf_actor, log_level
+- `Contract` (base) Ã¢â‚¬â€ SCHEMA_VERSION, CONTRACT_TYPE, from_previous
+- `Executor` (stub) Ã¢â‚¬â€ execute
+- `Settings` Ã¢â‚¬â€ database_url, usf_actor, log_level
 
 ## Seed log
 - 2026-12-01: v0.0 seed sealed
@@ -57,6 +57,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.11 = slice 9 accepted (real build, Factory v0.11-draft)
 - 2026-12-02: v0.12 = slice 10 accepted; baseline for slice 11
 - 2026-12-02: v0.12.1 = slice 11 seed (accept-11a/b/c frozen tests, Ruling 20)
+- 2026-12-02: v0.12.2 = slice 11 seed amendment (Ruling 21: helper imports + GatewayError ref)
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
@@ -74,9 +75,10 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 18: the Two-Step Loop workflow is documented in docs/TWO_STEP_LOOP.md and is the standard slice cycle
 - Ruling 19: accept-10 test_snapshot_is_immutable_when_prices_change corrected 0.29 -> 0.27 (approver arithmetic error; 10*9/1000 + 20*9/1000). Baseline v0.11.1
 - Ruling 20: slice 11a-c spec frozen at v0.12.1. PgExecutor(session, gateway, prices, cas=None) uses the CALLER'S session (flush only, no commit; matches CONVENTIONS). execute(invocation) preserved from the frozen protocol. Invocation/ExecutionResult become concrete frozen dataclasses with the exact fields the original Protocols declared. Migration 0007 adds attempt_history. Validation policy for 11 = exact_match; analyst.v1 deferred to slice 13. Escalation emits events (budget.breached, invocation.failed) but does not drive workflow transitions (the orchestrator in slice 13 does that).
+- Ruling 21: accept-11 seed amendment v0.12.1 -> v0.12.2. (a) acceptance/accept-11/conftest.py now inserts its own directory onto sys.path so `from helpers import ...` resolves regardless of pytest import mode. (b) test_slice11b GatewayError references moved from ns.proto to ns.errors -- usf/gateway/protocol.py does not export GatewayError and usf/gateway is read-only. (c) leftover `_read_dump*.txt` files from the read-only dump phase were removed. Factory dispatch unchanged; only the baseline tag moves.
 
 ## Interface notes
-- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param â€” accepted for Foundation)
+- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param Ã¢â‚¬â€ accepted for Foundation)
 - Idempotency caching: replay only when stored outcome phase matches current phase
 - Contract registry invariants enforced at class definition (ADR 0009)
 - `LocalCasStore.list_orphans` reports real hashes; `PgArtifactStore.list_orphans` scans shards. No sweep (ADR 0012)
