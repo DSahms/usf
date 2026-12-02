@@ -15,7 +15,7 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 7b | Traceability + property tests (Ruling 11) | accepted | v0.7b | 5/5 | none |
 | 7.5 | Walking skeleton + INTERFACE FREEZE | accepted | v0.8 | 6/6 | none |
 | 08 | Analyst cell contract (approver authors) | accepted | v0.9 | 21/21 | none |
-| 09 | Agent registry, cell definitions, config versions | accepted | v0.10 | all green | none |
+| 09 | Agent registry, cell definitions, config versions | dispatched | - | - | v0.10 tagged in error, void (Ruling 17) |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
 
@@ -49,7 +49,9 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.8.1 = slice 8 seed (approver-authored analyst contract + accept-08)
 - 2026-12-02: v0.9 = slice 8 accepted (21/21)
 - 2026-12-02: v0.9.1 = slice 9 seed (accept-09 frozen tests)
-- 2026-12-02: v0.10 = slice 9 accepted
+- 2026-12-02: v0.10 = slice 9 accepted [VOID, Ruling 17]
+- 2026-12-02: v0.10.1 = slice 10 seed (accept-10 frozen tests)
+- 2026-12-02: v0.10.2 = ledger correction, clean baseline for slice 9 build
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
@@ -62,6 +64,8 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 13: registry seed files are JSON (stdlib); no YAML dependency in Foundation
 - Ruling 14: agents/cells are global config; cross-project denial is tested in slice 15 and executor slices
 - Ruling 15: related slices may be batched into one dispatch (10a+10b, 11a-c, 13a-c) under a size cap; approver still runs every gate and makes every tag
+- Ruling 16: live LiteLLM adapter reads API keys from env vars directly; usf.secrets wiring deferred to executor slice
+- Ruling 17: tag v0.10 was created with no Slice 9 code behind it and is VOID. Clean baseline is v0.10.2. Slice 9 will be accepted as v0.11. Tags are never deleted or reused.
 
 ## Interface notes
 - `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param — accepted for Foundation)
