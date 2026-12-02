@@ -25,10 +25,19 @@ class Contract(BaseModel):
     SCHEMA_VERSION: ClassVar[str]
     CONTRACT_TYPE: ClassVar[str]
 
+    # Marker for abstract intermediate bases (e.g. TraceableContract).
+    # Subclasses that set ``_ABSTRACT = True`` skip the registry checks.
+    # Concrete subclasses do not inherit the marker's effect: the check
+    # reads ``cls.__dict__`` so a concrete subclass must still declare
+    # its own SCHEMA_VERSION and CONTRACT_TYPE.
+    _ABSTRACT: ClassVar[bool] = False
+
     model_config = ConfigDict(extra="forbid")
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
+        if cls.__dict__.get("_ABSTRACT", False):
+            return
         if "SCHEMA_VERSION" not in cls.__dict__:
             raise ContractDefinitionError(
                 f"{cls.__name__} must define SCHEMA_VERSION",
