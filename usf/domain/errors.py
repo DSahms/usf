@@ -26,3 +26,9 @@ class UnknownTransition(USFError):
     """Transition id absent from the loaded transition table."""
 
     code = "unknown_transition"
+
+
+class ContractDefinitionError(USFError):
+    """Contract subclass violates the schema-versioning invariants."""
+
+    code = "contract_definition_invalid"
