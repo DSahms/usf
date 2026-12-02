@@ -1,6 +1,6 @@
 # Build State Ledger
 
-Authoritative record of slices. If this file and `git log` disagree, STOP — drift.
+Authoritative record of slices. If this file and `git log` disagree, STOP â€” drift.
 
 | Slice | Name | Status | Tag | Acceptance | Open questions |
 |---|---|---|---|---|---|
@@ -17,22 +17,22 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 08 | Analyst cell contract (approver authors) | accepted | v0.9 | 21/21 | none |
 | 09 | Agent registry, cell definitions, config versions | accepted | v0.11 | all green | none |
 | 10 | Model gateway + cost (10a+10b) | accepted | v0.12 | - | - |
-| 11 | Executor (11a+11b+11c) | pending | - | - | - |
+| 11 | Executor (11a+11b+11c) | dispatched | - | - | - |
 
-Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
+Statuses: not dispatched Â· dispatched Â· in review Â· accepted Â· rejected Â· reverted.
 
 ## INTERFACE FREEZE ACTIVE (v0.8)
 
 The following six interfaces are frozen per ADR 0009. Any change requires:
 superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 
-- `WorkflowEngine` — start, signal, query, cancel, get_history
-- `EventWriter` — write
-- `ArtifactStore` — register, read, read_scoped, approve, get_parents,
+- `WorkflowEngine` â€” start, signal, query, cancel, get_history
+- `EventWriter` â€” write
+- `ArtifactStore` â€” register, read, read_scoped, approve, get_parents,
   get_children, list_orphans
-- `Contract` (base) — SCHEMA_VERSION, CONTRACT_TYPE, from_previous
-- `Executor` (stub) — execute
-- `Settings` — database_url, usf_actor, log_level
+- `Contract` (base) â€” SCHEMA_VERSION, CONTRACT_TYPE, from_previous
+- `Executor` (stub) â€” execute
+- `Settings` â€” database_url, usf_actor, log_level
 
 ## Seed log
 - 2026-12-01: v0.0 seed sealed
@@ -55,6 +55,8 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.10.1 = slice 10 seed (accept-10 frozen tests)
 - 2026-12-02: v0.10.2 = ledger correction, clean baseline for slice 9 build
 - 2026-12-02: v0.11 = slice 9 accepted (real build, Factory v0.11-draft)
+- 2026-12-02: v0.12 = slice 10 accepted; baseline for slice 11
+- 2026-12-02: v0.12.1 = slice 11 seed (accept-11a/b/c frozen tests, Ruling 20)
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
@@ -71,9 +73,10 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 17: tag v0.10 was created with no Slice 9 code behind it and is VOID. Clean baseline is v0.10.2. Slice 9 will be accepted as v0.11. Tags are never deleted or reused.
 - Ruling 18: the Two-Step Loop workflow is documented in docs/TWO_STEP_LOOP.md and is the standard slice cycle
 - Ruling 19: accept-10 test_snapshot_is_immutable_when_prices_change corrected 0.29 -> 0.27 (approver arithmetic error; 10*9/1000 + 20*9/1000). Baseline v0.11.1
+- Ruling 20: slice 11a-c spec frozen at v0.12.1. PgExecutor(session, gateway, prices, cas=None) uses the CALLER'S session (flush only, no commit; matches CONVENTIONS). execute(invocation) preserved from the frozen protocol. Invocation/ExecutionResult become concrete frozen dataclasses with the exact fields the original Protocols declared. Migration 0007 adds attempt_history. Validation policy for 11 = exact_match; analyst.v1 deferred to slice 13. Escalation emits events (budget.breached, invocation.failed) but does not drive workflow transitions (the orchestrator in slice 13 does that).
 
 ## Interface notes
-- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param — accepted for Foundation)
+- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param â€” accepted for Foundation)
 - Idempotency caching: replay only when stored outcome phase matches current phase
 - Contract registry invariants enforced at class definition (ADR 0009)
 - `LocalCasStore.list_orphans` reports real hashes; `PgArtifactStore.list_orphans` scans shards. No sweep (ADR 0012)
