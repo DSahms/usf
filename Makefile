@@ -46,3 +46,6 @@ db-check:
 
 accept-8:
 	python -m pytest acceptance/accept-08 --import-mode=importlib -q
+
+accept-9:
+	python -m pytest acceptance/accept-09 -v --import-mode=importlib
