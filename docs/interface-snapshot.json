@@ -1,0 +1,19 @@
+{
+  "frozen_at": "v0.7b.1",
+  "interfaces": {
+    "WorkflowEngine": ["start", "signal", "query", "cancel", "get_history"],
+    "EventWriter": ["write"],
+    "ArtifactStore": [
+      "register",
+      "read",
+      "read_scoped",
+      "approve",
+      "get_parents",
+      "get_children",
+      "list_orphans"
+    ],
+    "Contract": ["SCHEMA_VERSION", "CONTRACT_TYPE", "from_previous"],
+    "Executor": ["execute"],
+    "Settings": ["database_url", "usf_actor", "log_level"]
+  }
+}

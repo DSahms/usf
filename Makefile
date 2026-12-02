@@ -30,6 +30,9 @@ accept-7a:
 accept-7b:
 	python -m pytest acceptance/accept-07b -v --import-mode=importlib
 
+accept-7.5:
+	python -m pytest acceptance/accept-07-5 -v --import-mode=importlib
+
 test:
 	pytest tests -v
 

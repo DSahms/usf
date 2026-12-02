@@ -9,6 +9,7 @@ from importlib.metadata import version as _pkg_version
 
 import click
 
+from usf.cli.demo import demo_echo
 from usf.correlation import bind, new_correlation_id
 from usf.logging import configure_logging
 from usf.settings import load_env_local
@@ -46,3 +47,6 @@ def version() -> None:
     current_version = get_version()
     click.echo(current_version)
     logger.info("usf version %s", current_version)
+
+
+app.add_command(demo_echo)
