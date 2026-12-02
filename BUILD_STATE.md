@@ -14,7 +14,8 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 7a | Contract base + schema versioning | accepted | v0.7a | 7/7 | none |
 | 7b | Traceability + property tests (Ruling 11) | accepted | v0.7b | 5/5 | none |
 | 7.5 | Walking skeleton + INTERFACE FREEZE | accepted | v0.8 | 6/6 | none |
-| 08 | Analyst cell contract (approver authors) | not dispatched | — | — | — |
+| 08 | Analyst cell contract (approver authors) | accepted | v0.9 | 21/21 | none |
+| 09 | Agent registry, cell definitions, config versions | not dispatched | - | - | - |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
 
@@ -45,6 +46,8 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.7b = slice 7b accepted (5/5) + slice-7.5 seed
 - 2026-12-02: v0.7b.2 = Ruling 12 amendment (frozen test corrections)
 - 2026-12-02: v0.8 = slice 7.5 accepted (6/6) - INTERFACE FREEZE
+- 2026-12-02: v0.8.1 = slice 8 seed (approver-authored analyst contract + accept-08)
+- 2026-12-02: v0.9 = slice 8 accepted (21/21)
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
