@@ -16,7 +16,8 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 7.5 | Walking skeleton + INTERFACE FREEZE | accepted | v0.8 | 6/6 | none |
 | 08 | Analyst cell contract (approver authors) | accepted | v0.9 | 21/21 | none |
 | 09 | Agent registry, cell definitions, config versions | accepted | v0.11 | all green | none |
-| 10 | Model gateway + cost (10a+10b) | dispatched | - | - | - |
+| 10 | Model gateway + cost (10a+10b) | accepted | v0.12 | - | - |
+| 11 | Executor (11a+11b+11c) | pending | - | - | - |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
 
