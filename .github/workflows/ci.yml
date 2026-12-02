@@ -8,6 +8,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: usf
+          POSTGRES_PASSWORD: usf
+          POSTGRES_DB: usf
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U usf"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql+psycopg://usf:usf@localhost:5432/usf
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,12 +39,16 @@ jobs:
         run: ruff format --check usf scripts tests
       - name: Mypy strict
         run: mypy usf scripts tests
+      - name: Alembic upgrade
+        run: alembic upgrade head
       - name: Unit tests
         run: pytest tests -v
       - name: Acceptance slice 0
         run: make accept-0
       - name: Acceptance slice 1
         run: make accept-1
+      - name: Acceptance slice 2
+        run: make accept-2
       - name: Protected-path guard
         if: github.event_name == 'pull_request'
         run: >-
