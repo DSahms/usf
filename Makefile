@@ -1,4 +1,4 @@
-.PHONY: accept-0 accept-1 accept-15 accept-2 accept-3 accept-4 accept-5 accept-6 accept-7a test lint db-check
+.PHONY: accept-0 accept-1 accept-15 accept-2 accept-3 accept-4 accept-5 accept-6 accept-7a accept-7b test lint db-check
 
 accept-0:
 	python -m pytest acceptance/accept-00 -v --import-mode=importlib
@@ -26,6 +26,9 @@ accept-6:
 
 accept-7a:
 	python -m pytest acceptance/accept-07a -v --import-mode=importlib
+
+accept-7b:
+	python -m pytest acceptance/accept-07b -v --import-mode=importlib
 
 test:
 	pytest tests -v
