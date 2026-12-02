@@ -8,7 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from usf.storage.models import AttemptHistory
@@ -43,6 +43,16 @@ def add(
     session.add(row)
     session.flush()
     return row
+
+
+def next_attempt_number(session: Session, invocation_id: uuid.UUID) -> int:
+    """Return MAX(attempt_number) + 1 for ``invocation_id``, or 1 when none."""
+    current_max = session.execute(
+        select(func.max(AttemptHistory.attempt_number)).where(
+            AttemptHistory.invocation_id == invocation_id
+        )
+    ).scalar()
+    return (current_max or 0) + 1
 
 
 def list_by_invocation(session: Session, invocation_id: uuid.UUID) -> list[AttemptHistory]:

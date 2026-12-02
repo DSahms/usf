@@ -68,11 +68,21 @@ class PgExecutor:
         )
 
     def execute(self, invocation: Invocation) -> ExecutionResult:
-        """Execute one invocation with retries, timeouts, and budget stop."""
+        """Execute one invocation against the cell's primary agent."""
         session = self._session
         cell = cells.get_cell(session, invocation.cell_id, invocation.cell_version)
-        agent = agents.get_agent(session, cell.config.primary_agent)
-        agent_name = cell.config.primary_agent
+        return self.execute_with_agent(invocation, cell.config.primary_agent)
+
+    def execute_with_agent(
+        self,
+        invocation: Invocation,
+        agent_name: str,
+        artifact_type_override: str | None = None,
+    ) -> ExecutionResult:
+        """Execute one invocation against the named agent."""
+        session = self._session
+        cell = cells.get_cell(session, invocation.cell_id, invocation.cell_version)
+        agent = agents.get_agent(session, agent_name)
         creator = f"agent:{agent_name}"
         self._emit(
             invocation.project_id,
@@ -109,7 +119,9 @@ class PgExecutor:
         gateway = TimeoutGateway(self._gateway, float(cell.config.timeout_s))
         last_outcome = "gateway_error"
         last_error_code: str | None = None
-        for attempt_number in range(1, cell.config.max_attempts + 1):
+        first_attempt = attempts.next_attempt_number(session, invocation.invocation_id)
+        for offset in range(cell.config.max_attempts):
+            attempt_number = first_attempt + offset
             row = attempts.add(
                 session,
                 invocation_id=invocation.invocation_id,
@@ -164,28 +176,30 @@ class PgExecutor:
             row.outcome = "success"
             row.ended_at = _now()
             session.flush()
+            artifact_type = artifact_type_override or cell.config.output_contract
             artifact = self._store.register(
                 session,
                 invocation.project_id,
-                type=cell.config.output_contract,
+                type=artifact_type,
                 schema_version=cell.config.output_schema_version,
                 content=response.text.encode("utf-8"),
                 parents=[invocation.input_artifact_id],
                 creator=creator,
             )
-            self._emit(
-                invocation.project_id,
-                "artifact.admitted",
-                creator,
-                {
-                    "invocation_id": str(invocation.invocation_id),
-                    "artifact_id": str(artifact.artifact_id),
-                },
-                config_versions={
-                    "cell_version": cell.version,
-                    "agent_version": agent.version,
-                },
-            )
+            if artifact_type_override is None:
+                self._emit(
+                    invocation.project_id,
+                    "artifact.admitted",
+                    creator,
+                    {
+                        "invocation_id": str(invocation.invocation_id),
+                        "artifact_id": str(artifact.artifact_id),
+                    },
+                    config_versions={
+                        "cell_version": cell.version,
+                        "agent_version": agent.version,
+                    },
+                )
             return ExecutionResult(invocation.invocation_id, artifact.artifact_id, None)
         _ = last_error_code
         self._emit(
