@@ -1,6 +1,6 @@
 # Build State Ledger
 
-Authoritative record of slices. If this file and `git log` disagree, STOP ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â drift.
+Authoritative record of slices. If this file and `git log` disagree, STOP ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â drift.
 
 | Slice | Name | Status | Tag | Acceptance | Open questions |
 |---|---|---|---|---|---|
@@ -18,22 +18,22 @@ Authoritative record of slices. If this file and `git log` disagree, STOP ÃƒÂ
 | 09 | Agent registry, cell definitions, config versions | accepted | v0.11 | all green | none |
 | 10 | Model gateway + cost (10a+10b) | accepted | v0.12 | - | - |
 | 11 | Executor (11a+11b+11c) | accepted | v0.13 | all green | none |
-| 12 | Bench substitution (auto, admin, off-bench) | pending | - | - | - |
+| 12 | Bench substitution (auto, admin, off-bench) | dispatched | - | - | - |
 
-Statuses: not dispatched Ãƒâ€šÃ‚Â· dispatched Ãƒâ€šÃ‚Â· in review Ãƒâ€šÃ‚Â· accepted Ãƒâ€šÃ‚Â· rejected Ãƒâ€šÃ‚Â· reverted.
+Statuses: not dispatched ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· dispatched ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· in review ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· accepted ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· rejected ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· reverted.
 
 ## INTERFACE FREEZE ACTIVE (v0.8)
 
 The following six interfaces are frozen per ADR 0009. Any change requires:
 superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 
-- `WorkflowEngine` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â start, signal, query, cancel, get_history
-- `EventWriter` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â write
-- `ArtifactStore` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â register, read, read_scoped, approve, get_parents,
+- `WorkflowEngine` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â start, signal, query, cancel, get_history
+- `EventWriter` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â write
+- `ArtifactStore` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â register, read, read_scoped, approve, get_parents,
   get_children, list_orphans
-- `Contract` (base) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â SCHEMA_VERSION, CONTRACT_TYPE, from_previous
-- `Executor` (stub) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â execute
-- `Settings` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â database_url, usf_actor, log_level
+- `Contract` (base) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â SCHEMA_VERSION, CONTRACT_TYPE, from_previous
+- `Executor` (stub) ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â execute
+- `Settings` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â database_url, usf_actor, log_level
 
 ## Seed log
 - 2026-12-01: v0.0 seed sealed
@@ -60,6 +60,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.12.1 = slice 11 seed (accept-11a/b/c frozen tests, Ruling 20)
 - 2026-12-02: v0.12.2 = slice 11 seed amendment (Ruling 21: helper imports + GatewayError ref)
 - 2026-12-02: v0.13 = slice 11 accepted
+- 2026-12-02: v0.13.1 = slice 12 seed (accept-12 frozen tests, Ruling 22)
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
@@ -78,9 +79,10 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 19: accept-10 test_snapshot_is_immutable_when_prices_change corrected 0.29 -> 0.27 (approver arithmetic error; 10*9/1000 + 20*9/1000). Baseline v0.11.1
 - Ruling 20: slice 11a-c spec frozen at v0.12.1. PgExecutor(session, gateway, prices, cas=None) uses the CALLER'S session (flush only, no commit; matches CONVENTIONS). execute(invocation) preserved from the frozen protocol. Invocation/ExecutionResult become concrete frozen dataclasses with the exact fields the original Protocols declared. Migration 0007 adds attempt_history. Validation policy for 11 = exact_match; analyst.v1 deferred to slice 13. Escalation emits events (budget.breached, invocation.failed) but does not drive workflow transitions (the orchestrator in slice 13 does that).
 - Ruling 21: accept-11 seed amendment v0.12.1 -> v0.12.2. (a) acceptance/accept-11/conftest.py now inserts its own directory onto sys.path so `from helpers import ...` resolves regardless of pytest import mode. (b) test_slice11b GatewayError references moved from ns.proto to ns.errors -- usf/gateway/protocol.py does not export GatewayError and usf/gateway is read-only. (c) leftover `_read_dump*.txt` files from the read-only dump phase were removed. Factory dispatch unchanged; only the baseline tag moves.
+- Ruling 22: slice 12 spec frozen at v0.13.1. Adds PgExecutor.execute_with_agent(invocation, agent_name) as a sibling method (frozen Executor.execute unchanged). Adds usf/services/substitution.py with SubstitutionService.auto/admin/off_bench and errors NotOnBench(code=not_on_bench)/AlreadyOnBench(code=already_on_bench) local to the module (usf/domain/errors.py is protected). Attempt numbering in attempt_history continues across agents within one invocation (MAX+1); no migration needed. Off-bench output artifact type is `<output_contract>.variant`; off-bench emits bench.off_bench_variant and NOT artifact.admitted. Auto/admin emit bench.substituted with payload {from_agent, to_agent, reason in {auto_failure,admin_directed}, actor, parent_invocation_id} and config_versions {cell_version, agent_version}.
 
 ## Interface notes
-- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accepted for Foundation)
+- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â accepted for Foundation)
 - Idempotency caching: replay only when stored outcome phase matches current phase
 - Contract registry invariants enforced at class definition (ADR 0009)
 - `LocalCasStore.list_orphans` reports real hashes; `PgArtifactStore.list_orphans` scans shards. No sweep (ADR 0012)
