@@ -1,16 +1,14 @@
-"""Executor stub (Slice 7.5).
-
-Frozen interface placeholder. The real implementation arrives at slice 11a;
-this module declares the protocol only — no body.
-"""
+"""Executor interface (promoted to dataclasses at slice 11; Executor frozen at 7.5)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
 
-class Invocation(Protocol):
+@dataclass(frozen=True)
+class Invocation:
     invocation_id: UUID
     project_id: UUID
     cell_id: str
@@ -18,7 +16,8 @@ class Invocation(Protocol):
     input_artifact_id: UUID
 
 
-class ExecutionResult(Protocol):
+@dataclass(frozen=True)
+class ExecutionResult:
     invocation_id: UUID
     artifact_id: UUID | None
     error: str | None
@@ -26,6 +25,5 @@ class ExecutionResult(Protocol):
 
 class Executor(Protocol):
     def execute(self, invocation: Invocation) -> ExecutionResult:
-        """Execute one cell invocation and return the result.
-        Implementation arrives at slice 11a. This is a stub."""
+        """Execute one cell invocation and return the result."""
         ...
