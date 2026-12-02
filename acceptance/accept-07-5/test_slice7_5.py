@@ -1,4 +1,11 @@
-"""Slice 7.5 acceptance tests — walking skeleton + interface freeze."""
+"""Slice 7.5 acceptance tests — walking skeleton + interface freeze.
+
+Amendment Ruling 12:
+- Tests 2 and 3: query column is `projects.id`, not `project_id`.
+- Test 4: frozen interface check introspects `Contract.__annotations__` for
+  SCHEMA_VERSION and CONTRACT_TYPE (bare ClassVar annotations do not appear
+  in dir()).
+"""
 from __future__ import annotations
 import subprocess
 import sys
@@ -28,10 +35,10 @@ def test_2_echo_demo_records_events(session: Session, clean_state: None) -> None
     r = _run_demo("smoke-2", "hello world")
     assert r.returncode == 0, f"exit {r.returncode}: {r.stderr}"
     row = session.execute(
-        text("SELECT project_id FROM projects WHERE name = :n ORDER BY created_at DESC LIMIT 1"),
+        text("SELECT id FROM projects WHERE name = :n ORDER BY created_at DESC LIMIT 1"),
         {"n": "smoke-2"},
     ).one()
-    pid = row.project_id
+    pid = row.id
     types = [
         row[0] for row in session.execute(
             text("SELECT event_type FROM events WHERE project_id = :p ORDER BY created_at"),
@@ -46,10 +53,10 @@ def test_3_echo_demo_admits_artifact(session: Session, clean_state: None) -> Non
     r = _run_demo("smoke-3", "the input text")
     assert r.returncode == 0, f"exit {r.returncode}: {r.stderr}"
     row = session.execute(
-        text("SELECT project_id FROM projects WHERE name = :n ORDER BY created_at DESC LIMIT 1"),
+        text("SELECT id FROM projects WHERE name = :n ORDER BY created_at DESC LIMIT 1"),
         {"n": "smoke-3"},
     ).one()
-    pid = row.project_id
+    pid = row.id
     art = session.execute(
         text("SELECT artifact_id, type FROM artifacts WHERE project_id = :p"),
         {"p": pid},
@@ -62,8 +69,10 @@ def test_3_echo_demo_admits_artifact(session: Session, clean_state: None) -> Non
 
 
 def test_4_frozen_interfaces_present(session: Session, clean_state: None) -> None:
-    """The six frozen interfaces must expose their documented methods.
-    Removing/renaming requires ADR 0009 amendment procedure."""
+    """The six frozen interfaces must expose their documented members.
+    Removing/renaming any listed member requires ADR 0009 amendment procedure.
+    ClassVar annotations on Contract are checked via __annotations__ since
+    bare annotations do not appear in dir()."""
     from usf.services.workflow_engine import WorkflowEngine
     from usf.services.event_writer import EventWriter
     from usf.services.artifacts import ArtifactStore
@@ -84,8 +93,9 @@ def test_4_frozen_interfaces_present(session: Session, clean_state: None) -> Non
     assert artifact_methods <= set(dir(ArtifactStore)), \
         f"ArtifactStore missing: {artifact_methods - set(dir(ArtifactStore))}"
 
-    assert "SCHEMA_VERSION" in dir(Contract), "Contract.SCHEMA_VERSION missing"
-    assert "CONTRACT_TYPE" in dir(Contract), "Contract.CONTRACT_TYPE missing"
+    ann = Contract.__annotations__
+    assert "SCHEMA_VERSION" in ann, f"Contract missing SCHEMA_VERSION annotation; ann={list(ann)}"
+    assert "CONTRACT_TYPE" in ann, f"Contract missing CONTRACT_TYPE annotation; ann={list(ann)}"
     assert "from_previous" in dir(Contract), "Contract.from_previous missing"
 
     assert "execute" in dir(Executor), "Executor.execute missing"
