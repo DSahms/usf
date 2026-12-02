@@ -1,6 +1,6 @@
 # Build State Ledger
 
-Authoritative record of slices. If this file and `git log` disagree, STOP Ã¢â‚¬â€ drift.
+Authoritative record of slices. If this file and `git log` disagree, STOP ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â drift.
 
 | Slice | Name | Status | Tag | Acceptance | Open questions |
 |---|---|---|---|---|---|
@@ -17,22 +17,23 @@ Authoritative record of slices. If this file and `git log` disagree, STOP Ã¢â
 | 08 | Analyst cell contract (approver authors) | accepted | v0.9 | 21/21 | none |
 | 09 | Agent registry, cell definitions, config versions | accepted | v0.11 | all green | none |
 | 10 | Model gateway + cost (10a+10b) | accepted | v0.12 | - | - |
-| 11 | Executor (11a+11b+11c) | dispatched | - | - | - |
+| 11 | Executor (11a+11b+11c) | accepted | v0.13 | all green | none |
+| 12 | Bench substitution (auto, admin, off-bench) | pending | - | - | - |
 
-Statuses: not dispatched Ã‚Â· dispatched Ã‚Â· in review Ã‚Â· accepted Ã‚Â· rejected Ã‚Â· reverted.
+Statuses: not dispatched Ãƒâ€šÃ‚Â· dispatched Ãƒâ€šÃ‚Â· in review Ãƒâ€šÃ‚Â· accepted Ãƒâ€šÃ‚Â· rejected Ãƒâ€šÃ‚Â· reverted.
 
 ## INTERFACE FREEZE ACTIVE (v0.8)
 
 The following six interfaces are frozen per ADR 0009. Any change requires:
 superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 
-- `WorkflowEngine` Ã¢â‚¬â€ start, signal, query, cancel, get_history
-- `EventWriter` Ã¢â‚¬â€ write
-- `ArtifactStore` Ã¢â‚¬â€ register, read, read_scoped, approve, get_parents,
+- `WorkflowEngine` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â start, signal, query, cancel, get_history
+- `EventWriter` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â write
+- `ArtifactStore` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â register, read, read_scoped, approve, get_parents,
   get_children, list_orphans
-- `Contract` (base) Ã¢â‚¬â€ SCHEMA_VERSION, CONTRACT_TYPE, from_previous
-- `Executor` (stub) Ã¢â‚¬â€ execute
-- `Settings` Ã¢â‚¬â€ database_url, usf_actor, log_level
+- `Contract` (base) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â SCHEMA_VERSION, CONTRACT_TYPE, from_previous
+- `Executor` (stub) ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â execute
+- `Settings` ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â database_url, usf_actor, log_level
 
 ## Seed log
 - 2026-12-01: v0.0 seed sealed
@@ -58,6 +59,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.12 = slice 10 accepted; baseline for slice 11
 - 2026-12-02: v0.12.1 = slice 11 seed (accept-11a/b/c frozen tests, Ruling 20)
 - 2026-12-02: v0.12.2 = slice 11 seed amendment (Ruling 21: helper imports + GatewayError ref)
+- 2026-12-02: v0.13 = slice 11 accepted
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
@@ -78,7 +80,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 21: accept-11 seed amendment v0.12.1 -> v0.12.2. (a) acceptance/accept-11/conftest.py now inserts its own directory onto sys.path so `from helpers import ...` resolves regardless of pytest import mode. (b) test_slice11b GatewayError references moved from ns.proto to ns.errors -- usf/gateway/protocol.py does not export GatewayError and usf/gateway is read-only. (c) leftover `_read_dump*.txt` files from the read-only dump phase were removed. Factory dispatch unchanged; only the baseline tag moves.
 
 ## Interface notes
-- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param Ã¢â‚¬â€ accepted for Foundation)
+- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â accepted for Foundation)
 - Idempotency caching: replay only when stored outcome phase matches current phase
 - Contract registry invariants enforced at class definition (ADR 0009)
 - `LocalCasStore.list_orphans` reports real hashes; `PgArtifactStore.list_orphans` scans shards. No sweep (ADR 0012)
