@@ -32,3 +32,21 @@ class ContractDefinitionError(USFError):
     """Contract subclass violates the schema-versioning invariants."""
 
     code = "contract_definition_invalid"
+
+
+class ConcurrencyUnsupported(USFError):
+    """Requested concurrency exceeds the serialized Foundation model (ADR 0015)."""
+
+    code = "concurrency_unsupported"
+
+
+class DuplicateName(USFError):
+    """A registry entry with the same name already exists."""
+
+    code = "duplicate_name"
+
+
+class ConfigNotFound(USFError):
+    """No registry entry (or version) matches the requested name."""
+
+    code = "config_not_found"
