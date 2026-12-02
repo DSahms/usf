@@ -13,9 +13,23 @@ Authoritative record of slices. If this file and `git log` disagree, STOP — dr
 | 06 | Artifact registry + local CAS | accepted | v0.7 | 7/7 | none |
 | 7a | Contract base + schema versioning | accepted | v0.7a | 7/7 | none |
 | 7b | Traceability + property tests (Ruling 11) | accepted | v0.7b | 5/5 | none |
-| 7.5 | Walking skeleton + INTERFACE FREEZE | not dispatched | — | — | — |
+| 7.5 | Walking skeleton + INTERFACE FREEZE | accepted | v0.8 | 6/6 | none |
+| 08 | Analyst cell contract (approver authors) | not dispatched | — | — | — |
 
 Statuses: not dispatched · dispatched · in review · accepted · rejected · reverted.
+
+## INTERFACE FREEZE ACTIVE (v0.8)
+
+The following six interfaces are frozen per ADR 0009. Any change requires:
+superseding ADR + version bump + sole approver sign-off. No in-slice edits.
+
+- `WorkflowEngine` — start, signal, query, cancel, get_history
+- `EventWriter` — write
+- `ArtifactStore` — register, read, read_scoped, approve, get_parents,
+  get_children, list_orphans
+- `Contract` (base) — SCHEMA_VERSION, CONTRACT_TYPE, from_previous
+- `Executor` (stub) — execute
+- `Settings` — database_url, usf_actor, log_level
 
 ## Seed log
 - 2026-12-01: v0.0 seed sealed
@@ -29,9 +43,20 @@ Statuses: not dispatched · dispatched · in review · accepted · rejected · r
 - 2026-12-02: v0.7a = slice 7a accepted (7/7) + slice-7b seed
 - 2026-12-02: v0.7a.1 = Ruling 11 amendment (cross-field rule removed)
 - 2026-12-02: v0.7b = slice 7b accepted (5/5) + slice-7.5 seed
+- 2026-12-02: v0.7b.2 = Ruling 12 amendment (frozen test corrections)
+- 2026-12-02: v0.8 = slice 7.5 accepted (6/6) - INTERFACE FREEZE
+
+## Rulings ledger
+- Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
+- Ruling 3: quality-gate scope = `usf scripts tests` only
+- Ruling 7: approver runs `make accept-N`, builder runs pytest/ruff/mypy
+- Ruling 9: every slice message has PowerShell seed + Factory dispatch
+- Ruling 10: local postgres broken on Win11 26300; use Neon remote
+- Ruling 11: TraceableContract fields semantically independent
+- Ruling 12: accept-07-5 corrected (projects.id, Contract.__annotations__)
 
 ## Interface notes
-- WorkflowEngine.signal() opens its own session (frozen signature carries no Session). Before 7.5 freeze, evaluate.
-- Idempotency caching for workflow signals: replay success only when stored outcome phase matches current phase.
-- Contract registry invariants enforced at class definition (ADR 0009).
-- TraceableContract fields are semantically independent (Ruling 11).
+- `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param — accepted for Foundation)
+- Idempotency caching: replay only when stored outcome phase matches current phase
+- Contract registry invariants enforced at class definition (ADR 0009)
+- `LocalCasStore.list_orphans` reports real hashes; `PgArtifactStore.list_orphans` scans shards. No sweep (ADR 0012)
