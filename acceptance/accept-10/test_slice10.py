@@ -196,7 +196,7 @@ def test_snapshot_is_immutable_when_prices_change(ns, session):
     recs = ns.cost.list_cost_records(session, inv)
     assert len(recs) == 2
     assert recs[0].price_snapshot == before.price_snapshot and recs[0].cost_usd == Decimal("0.05")
-    assert recs[1].cost_usd == Decimal("0.29")
+    assert recs[1].cost_usd == Decimal("0.27")
 
 
 def test_unknown_cost_fails_closed(ns, session):

@@ -69,6 +69,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 16: live LiteLLM adapter reads API keys from env vars directly; usf.secrets wiring deferred to executor slice
 - Ruling 17: tag v0.10 was created with no Slice 9 code behind it and is VOID. Clean baseline is v0.10.2. Slice 9 will be accepted as v0.11. Tags are never deleted or reused.
 - Ruling 18: the Two-Step Loop workflow is documented in docs/TWO_STEP_LOOP.md and is the standard slice cycle
+- Ruling 19: accept-10 test_snapshot_is_immutable_when_prices_change corrected 0.29 -> 0.27 (approver arithmetic error; 10*9/1000 + 20*9/1000). Baseline v0.11.1
 
 ## Interface notes
 - `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param — accepted for Foundation)
