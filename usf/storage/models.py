@@ -55,6 +55,40 @@ class WorkflowExecution(Base):
     )
 
 
+class Artifact(Base):
+    """A versioned, hash-identified artifact record (Slice 6, ADR 0012)."""
+
+    __tablename__ = "artifacts"
+    __table_args__ = (UniqueConstraint("project_id", "type", "version"),)
+
+    artifact_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid7
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    type: Mapped[str] = mapped_column(String, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    schema_version: Mapped[str] = mapped_column(String, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    storage_ref: Mapped[str] = mapped_column(String, nullable=False)
+    creator: Mapped[str] = mapped_column(String, nullable=False)
+    validation_status: Mapped[str] = mapped_column(String, nullable=False, default="pending")
+    approval_status: Mapped[str] = mapped_column(String, nullable=False, default="pending")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+    )
+
+
+class ArtifactParent(Base):
+    """A child -> parent lineage edge between artifacts (Slice 6)."""
+
+    __tablename__ = "artifact_parents"
+
+    child_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    parent_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+
+
 class Event(Base):
     """An audit-ledger event row. Partitioned monthly by created_at (see ADR 0005)."""
 
