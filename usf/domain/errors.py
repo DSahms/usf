@@ -14,3 +14,15 @@ class USFError(Exception):
         super().__init__(message)
         self.message = message
         self.context: dict[str, Any] = dict(context) if context else {}
+
+
+class InvalidTransition(USFError):
+    """Known transition id that is not valid from the current phase."""
+
+    code = "invalid_transition"
+
+
+class UnknownTransition(USFError):
+    """Transition id absent from the loaded transition table."""
+
+    code = "unknown_transition"
