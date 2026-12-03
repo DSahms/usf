@@ -1,7 +1,7 @@
 {
   "id": "p2",
   "branch": "pkg/p2",
-  "base_tag": "v0.20.1p3",
+  "base_tag": "v0.20.1p4",
   "tag": "v0.20.2",
   "gates": [
     {
