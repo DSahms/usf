@@ -6,6 +6,7 @@ Failure: exit 1, JSON with reason on stdout.
 
 Cost note: uses the cheapest model per detected provider. One call, ~20 tokens.
 """
+
 from __future__ import annotations
 
 import json
@@ -48,12 +49,22 @@ def detect_provider() -> tuple[str, str, str]:
 def main() -> int:
     provider, model, api_key = detect_provider()
     if not provider:
-        print(json.dumps({
-            "status": "no_provider",
-            "reason": "No API key env var found and Ollama not reachable on localhost:11434",
-            "checked": ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY",
-                        "GOOGLE_API_KEY", "GROQ_API_KEY", "ollama"],
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "no_provider",
+                    "reason": "No API key found and Ollama not reachable on localhost:11434",
+                    "checked": [
+                        "OPENAI_API_KEY",
+                        "ANTHROPIC_API_KEY",
+                        "GEMINI_API_KEY",
+                        "GOOGLE_API_KEY",
+                        "GROQ_API_KEY",
+                        "ollama",
+                    ],
+                }
+            )
+        )
         return 1
 
     from litellm import completion
@@ -70,12 +81,16 @@ def main() -> int:
             api_key=api_key,
         )
     except Exception as exc:
-        print(json.dumps({
-            "status": "call_failed",
-            "provider": provider,
-            "model": model,
-            "error": f"{type(exc).__name__}: {exc}",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "call_failed",
+                    "provider": provider,
+                    "model": model,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
+        )
         return 1
 
     duration_ms = int((time.time() - started) * 1000)
@@ -84,24 +99,32 @@ def main() -> int:
         pt = resp["usage"]["prompt_tokens"]
         ct = resp["usage"]["completion_tokens"]
     except (KeyError, IndexError, TypeError) as exc:
-        print(json.dumps({
-            "status": "malformed",
-            "provider": provider,
-            "model": model,
-            "error": f"unexpected response shape: {exc}",
-        }))
+        print(
+            json.dumps(
+                {
+                    "status": "malformed",
+                    "provider": provider,
+                    "model": model,
+                    "error": f"unexpected response shape: {exc}",
+                }
+            )
+        )
         return 1
 
-    print(json.dumps({
-        "status": "ok",
-        "provider": provider,
-        "model": model,
-        "text": text[:80],
-        "prompt_tokens": pt,
-        "completion_tokens": ct,
-        "duration_ms": duration_ms,
-        "timestamp": datetime.now(UTC).isoformat(),
-    }))
+    print(
+        json.dumps(
+            {
+                "status": "ok",
+                "provider": provider,
+                "model": model,
+                "text": text[:80],
+                "prompt_tokens": pt,
+                "completion_tokens": ct,
+                "duration_ms": duration_ms,
+                "timestamp": datetime.now(UTC).isoformat(),
+            }
+        )
+    )
     return 0
 
 
