@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from usf.domain.errors import BudgetExceeded, CostUnknown
 from usf.gateway.protocol import GatewayRequest, GatewayResponse, ModelGateway
 from usf.storage.models import CostRecord
+from usf.telemetry import record_cost
 
 
 @dataclass(frozen=True)
@@ -210,6 +211,14 @@ class InvocationMeter:
             )
         )
         self._session.flush()
+        record_cost(
+            project_id=str(self.project_id),
+            invocation_id=str(self.invocation_id),
+            cell=self._cell_name,
+            agent=agent_name,
+            model=response.model,
+            cost_usd=float(cost),
+        )
         spent_tokens = response.prompt_tokens + response.completion_tokens
         self._check_strict(cell_tokens + spent_tokens, cell_cost + cost, self._cell_budget, "cell")
         self._check_strict(agent_tokens + spent_tokens, agent_cost + cost, agent_budget, "agent")

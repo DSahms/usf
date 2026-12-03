@@ -36,6 +36,9 @@ def get_version() -> str:
 def app(actor: str | None) -> None:
     """Unified Software Factory CLI."""
     configure_logging(os.environ.get("LOG_LEVEL", "INFO"))
+    from usf.telemetry import configure_telemetry
+
+    configure_telemetry()
     # Process-lifetime binding: the CLI is a short-lived process, so the
     # binding is entered once and kept alive on the click context (never
     # reset) until process exit. A bare `bind(...).__enter__()` would be
