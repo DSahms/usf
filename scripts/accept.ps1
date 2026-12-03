@@ -12,6 +12,14 @@ $repo = Split-Path -Parent $PSScriptRoot
 Set-Location $repo
 . (Join-Path $repo 'scripts\load_env.ps1')
 
+# Frozen accept-00 shells out to make; ensure it is on PATH for this run only.
+$gnuBin = 'C:\Program Files (x86)\GnuWin32\bin'
+try {
+    $null = Get-Command make -ErrorAction Stop
+} catch {
+    if (Test-Path (Join-Path $gnuBin 'make.exe')) { $env:PATH = $gnuBin + ';' + $env:PATH }
+}
+
 $manifest = Get-Content (Join-Path $repo 'scripts\accept_manifest.json') -Raw | ConvertFrom-Json
 $names = @($manifest.PSObject.Properties.Name | Sort-Object)
 if ($Only.Count -gt 0) {

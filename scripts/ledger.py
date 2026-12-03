@@ -97,6 +97,26 @@ def cmd_add_dated(path: Path, text: str) -> int:
     return _atomic_append_line(path, line)
 
 
+def cmd_add_slice_row(path: Path, row: str) -> int:
+    problem = _guard_text(row)
+    if problem:
+        print(problem, file=sys.stderr)
+        return 1
+    t = row.strip()
+    if not (t.startswith("|") and t.endswith("|")):
+        print("refusing: row must start and end with |", file=sys.stderr)
+        return 1
+    text = _read(path)
+    widths = set()
+    for line in text.split("\n"):
+        if line.startswith("|") and "---" not in line:
+            widths.add(len([c.strip() for c in line.split("|")]))
+    if len([c.strip() for c in t.split("|")]) not in widths:
+        print("refusing: row column count differs from ledger rows", file=sys.stderr)
+        return 1
+    return _atomic_append_line(path, t)
+
+
 def cmd_check(path: Path) -> int:
     with open(path, "rb") as fh:
         raw = fh.read()
@@ -135,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     p_r.add_argument("--text", required=True)
     p_d = sub.add_parser("add-dated")
     p_d.add_argument("--text", required=True)
+    p_s = sub.add_parser("add-slice-row")
+    p_s.add_argument("--row", required=True)
     sub.add_parser("check")
     args = ap.parse_args(argv)
     path = Path(args.file)
@@ -144,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_add_ruling(path, args.text)
     if args.cmd == "add-dated":
         return cmd_add_dated(path, args.text)
+    if args.cmd == "add-slice-row":
+        return cmd_add_slice_row(path, args.row)
     if args.cmd == "check":
         return cmd_check(path)
     return 2

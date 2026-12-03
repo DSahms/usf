@@ -45,3 +45,12 @@ def test_report_heading_case_insensitive(tmp_path: Path) -> None:
     p = tmp_path / "r.md"
     p.write_text("OPEN QUESTIONS\n-\nASSUMPTIONS\nEmpty\n", encoding="utf-8")
     assert run("report", "--file", str(p)).returncode == 0
+
+
+def test_report_ignores_later_sections(tmp_path: Path) -> None:
+    p = tmp_path / "r.md"
+    p.write_text(
+        "open questions\nnone\nassumptions\nnone\nproposed ledger entry\n- 2026-01-01: x\n",
+        encoding="utf-8",
+    )
+    assert run("report", "--file", str(p)).returncode == 0

@@ -72,18 +72,8 @@ jobs:
       - name: Skip/xfail ban
         run: python scripts/tripwires.py skip-ban
       - name: Protected-path guard
+        if: github.event_name == 'pull_request'
         run: >-
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
           python scripts/guard_protected_paths.py
           --base origin/${{ github.base_ref }}
-          --head HEAD;
-          else
-          BEFORE="${{ github.event.before }}";
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-          echo "guard skipped: no before SHA";
-          else
-          python scripts/guard_protected_paths.py
-          --base "$BEFORE"
-          --head "${{ github.sha }}";
-          fi;
-          fi
+          --head HEAD

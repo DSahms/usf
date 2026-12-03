@@ -63,6 +63,8 @@ def cmd_skip_ban(allow: Path | None) -> int:
 def _deferred_names() -> list[str]:
     names: list[str] = []
     doc = ROOT / "docs" / "DEFERRED.md"
+    if not doc.exists():
+        return names
     for line in doc.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line.startswith("|") and "Deferred item" not in line and "---" not in line:
@@ -102,7 +104,14 @@ def cmd_deferral(base: str | None, head: str) -> int:
     return 1 if hits else 0
 
 
-_TRACKED_SECTIONS = ("open questions", "assumptions")
+_REPORT_SECTIONS = (
+    "files changed",
+    "tests run",
+    "deviations",
+    "open questions",
+    "assumptions",
+    "proposed ledger entry",
+)
 
 
 def _section_empty(text: str, heading: str) -> bool:
@@ -119,7 +128,7 @@ def _section_empty(text: str, heading: str) -> bool:
         stripped = line.strip()
         if re.match(r"^#{1,6}\s", stripped):
             break
-        if stripped.lower() in _TRACKED_SECTIONS:
+        if stripped.lower() in _REPORT_SECTIONS:
             break
         body.append(line)
     content = " ".join(b.strip().lower() for b in body if b.strip())

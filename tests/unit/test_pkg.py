@@ -1,0 +1,108 @@
+"""Unit tests for scripts/pkg.py.
+
+Self-contained: each test builds a throwaway git repo with one manifest and
+invokes pkg.py as a subprocess with --root/--dispatch overrides.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "pkg.py"
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
+
+def _write(repo: Path, relpath: str, content: str) -> None:
+    target = repo / relpath
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    # PowerShell-created JSON files carry a BOM; tolerate the same here.
+    if relpath.endswith(".json"):
+        raw = target.read_bytes()
+        if not raw.startswith(b"\xef\xbb\xbf"):
+            target.write_bytes(b"\xef\xbb\xbf" + raw)
+
+
+MANIFEST = {
+    "id": "demo",
+    "branch": "pkg/demo",
+    "base_tag": "v0.0",
+    "tag": "v9.99-demo",
+    "gates": [],
+    "writable_paths": ["notes/"],
+    "caps": {"max_files": 6, "max_added_lines_excluding_tests": 250},
+    "report_path": "reports/demo.md",
+    "context_pack": ["README.md"],
+    "tail_file": "packages/demo.tail.md",
+}
+
+
+@pytest.fixture
+def env(tmp_path: Path) -> tuple[Path, Path]:
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(root, "init", "-q")
+    _git(root, "config", "user.email", "test@example.invalid")
+    _git(root, "config", "user.name", "test")
+    _write(root, "README.md", "# demo\n")
+    _write(root, "packages/demo.json", json.dumps(MANIFEST, indent=2) + "\n")
+    _write(root, "packages/demo.tail.md", "# tail\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "seed")
+    _git(root, "tag", "v0.0")
+    _git(root, "branch", "-M", "main")
+    return root, tmp_path / "dispatch"
+
+
+def _pkg(root: Path, dispatch: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    dispatch.mkdir(parents=True, exist_ok=True)
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "--root", str(root), "--dispatch", str(dispatch), *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_prepare_refuses_dirty_tree(env: tuple[Path, Path]) -> None:
+    root, dispatch = env
+    _write(root, "scratch.txt", "uncommitted\n")
+    r = _pkg(root, dispatch, "prepare", "demo")
+    assert r.returncode != 0
+    assert "dirty" in r.stderr
+
+
+def test_prepare_refuses_existing_branch(env: tuple[Path, Path]) -> None:
+    root, dispatch = env
+    assert _pkg(root, dispatch, "prepare", "demo").returncode == 0
+    _git(root, "checkout", "-q", "main")
+    r = _pkg(root, dispatch, "prepare", "demo")
+    assert r.returncode != 0
+    assert "exists" in r.stderr
+
+
+def test_prepare_twice_same_prefix(env: tuple[Path, Path]) -> None:
+    root, dispatch = env
+    first = _pkg(root, dispatch, "prepare", "demo")
+    assert first.returncode == 0
+    _git(root, "checkout", "-q", "main")
+    _git(root, "branch", "-D", "-q", "pkg/demo")
+    (dispatch / "PKG_STATE_demo.txt").unlink()
+    (dispatch / "DISPATCH_demo.md").unlink()
+    second = _pkg(root, dispatch, "prepare", "demo")
+    assert second.returncode == 0
+    assert first.stdout.strip().splitlines()[-1] == second.stdout.strip().splitlines()[-1]
+
+
+def test_status_unknown_package(env: tuple[Path, Path]) -> None:
+    root, dispatch = env
+    r = _pkg(root, dispatch, "status", "nope")
+    assert r.returncode != 0

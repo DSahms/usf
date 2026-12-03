@@ -84,3 +84,17 @@ def test_check_rejects_unknown_tag(ledger_copy: Path) -> None:
         fh.write("| 99 | X | accepted | v9.99-nope | 1/1 | none |\n")
     r = run("check", ledger_copy=ledger_copy)
     assert r.returncode != 0
+
+
+def test_add_slice_row(ledger_copy: Path) -> None:
+    row = "| 1 | T | accepted | v0.1 | 16/16 | none |"
+    r = run("add-slice-row", "--row", row, ledger_copy=ledger_copy)
+    assert r.returncode == 0
+    text = ledger_copy.read_text(encoding="utf-8")
+    assert text.endswith(row + "\n")
+
+    bad = run("add-slice-row", "--row", "| 2 | short |", ledger_copy=ledger_copy)
+    assert bad.returncode != 0
+
+    non_ascii = run("add-slice-row", "--row", "| caf\u00e9 |", ledger_copy=ledger_copy)
+    assert non_ascii.returncode != 0
