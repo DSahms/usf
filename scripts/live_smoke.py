@@ -23,6 +23,7 @@ MODELS = {
     "openai": "gpt-5-nano",
     "gemini": "gemini/gemini-2.5-flash-lite",
     "groq": "groq/openai/gpt-oss-20b",
+    "local": "openai/auto",
 }
 
 
@@ -39,7 +40,16 @@ def _ollama_first_model() -> str | None:
     return None
 
 
-def detect_provider() -> tuple[str, str, str]:
+def detect_provider() -> tuple[str, str, str, str | None]:
+    """Return (provider, model, api_key, api_base). Empty provider means none.
+
+    A set OPENAI_API_BASE means a local OpenAI-compatible proxy is the
+    endpoint; label it "local" so the report distinguishes it from OpenAI.
+    """
+    proxy_base = os.environ.get("OPENAI_API_BASE", "").strip()
+    proxy_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if proxy_base and proxy_key:
+        return "local", MODELS["local"], proxy_key, proxy_base
     for env_key, provider in [
         ("OPENAI_API_KEY", "openai"),
         ("ANTHROPIC_API_KEY", "anthropic"),
@@ -49,15 +59,15 @@ def detect_provider() -> tuple[str, str, str]:
     ]:
         val = os.environ.get(env_key, "").strip()
         if val:
-            return provider, MODELS[provider], val
+            return provider, MODELS[provider], val, None
     ollama_model = _ollama_first_model()
     if ollama_model:
-        return "ollama", f"ollama/{ollama_model}", "ollama"
-    return "", "", ""
+        return "ollama", f"ollama/{ollama_model}", "ollama", None
+    return "", "", "", None
 
 
 def main() -> int:
-    provider, model, api_key = detect_provider()
+    provider, model, api_key, api_base = detect_provider()
     if not provider:
         print(
             json.dumps(
@@ -65,6 +75,7 @@ def main() -> int:
                     "status": "no_provider",
                     "reason": "No API key found and Ollama not reachable on localhost:11434",
                     "checked": [
+                        "OPENAI_API_BASE (+OPENAI_API_KEY = local proxy)",
                         "OPENAI_API_KEY",
                         "ANTHROPIC_API_KEY",
                         "GEMINI_API_KEY",
@@ -81,15 +92,22 @@ def main() -> int:
 
     started = time.time()
     try:
-        resp = completion(
-            model=model,
-            messages=[
+        kwargs: dict[str, object] = {
+            "model": model,
+            "messages": [
                 {"role": "system", "content": "Reply with exactly: ok"},
                 {"role": "user", "content": "ping"},
             ],
-            max_tokens=20,
-            api_key=api_key,
-        )
+            "max_tokens": 20,
+            "api_key": api_key,
+        }
+        if api_base:
+            # litellm appends /chat/completions itself; pass the bare base.
+            base = api_base.strip().rstrip("/")
+            if base.endswith("/chat/completions"):
+                base = base[: -len("/chat/completions")]
+            kwargs["api_base"] = base
+        resp = completion(**kwargs)
     except Exception as exc:
         print(
             json.dumps(
