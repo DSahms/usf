@@ -1,0 +1,39 @@
+{
+  "agents": [
+    {
+      "name": "analyst-primary",
+      "config": {
+        "provider": "fake",
+        "model": "fake-1",
+        "system_prompt": "You are an analyst. Given a project brief, produce a structured specification draft as JSON matching the AnalystOutput schema (project_id, requirements[], assumptions[], open_questions[]). Each requirement must have id like REQ-001, text, priority in {must,should,could}, acceptance_criteria[], source_refs[] (UUIDs from the input's source_artifact_ids), confidence in [0,1].",
+        "tool_permissions": [],
+        "api_key_ref": "FAKE_API_KEY",
+        "budget_tokens": 50000,
+        "budget_cost_usd": "2.00"
+      }
+    }
+  ],
+  "cells": [
+    {
+      "name": "analyst-cell",
+      "config": {
+        "purpose": "Convert a project brief into a structured specification draft.",
+        "input_contract": "analyst.input",
+        "input_schema_version": "1.0.0",
+        "output_contract": "analyst.specification_draft",
+        "output_schema_version": "1.0.0",
+        "primary_agent": "analyst-primary",
+        "bench_agents": [],
+        "tool_allowlist": [],
+        "timeout_s": 120,
+        "max_attempts": 2,
+        "concurrency": 1,
+        "budget_tokens": 200000,
+        "budget_cost_usd": "10.00",
+        "budget_wall_clock_s": 600,
+        "validation_policy": "analyst.v1",
+        "escalation_policy": "pause"
+      }
+    }
+  ]
+}
