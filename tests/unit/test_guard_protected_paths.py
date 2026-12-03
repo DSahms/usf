@@ -93,6 +93,22 @@ def test_protected_file_edit_exits_one_and_names_path(repo: Path) -> None:
     assert "CONVENTIONS.md" in result.stdout
 
 
+def test_ui_conventions_edit_exits_one(repo: Path) -> None:
+    _write(repo, "docs/UI_CONVENTIONS.md", "# look\n")
+    _commit(repo, "docs/UI_CONVENTIONS.md", "tamper look")
+    result = _run_guard(repo)
+    assert result.returncode == 1
+    assert "docs/UI_CONVENTIONS.md" in result.stdout
+
+
+def test_interface_snapshot_edit_exits_one(repo: Path) -> None:
+    _write(repo, "docs/interface-snapshot.json", "{}\n")
+    _commit(repo, "docs/interface-snapshot.json", "tamper snapshot")
+    result = _run_guard(repo)
+    assert result.returncode == 1
+    assert "docs/interface-snapshot.json" in result.stdout
+
+
 def test_new_file_under_protected_dir_exits_one(repo: Path) -> None:
     _write(repo, "acceptance/accept-99/extra.py", "# new\n")
     _commit(repo, "acceptance/accept-99/extra.py", "add frozen file")

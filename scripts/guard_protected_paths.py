@@ -22,6 +22,8 @@ PROTECTED_FILES = frozenset(
         "transitions.yaml",
         "BUILD_STATE.md",
         "docs/DEFERRED.md",
+        "docs/UI_CONVENTIONS.md",
+        "docs/interface-snapshot.json",
         "CONVENTIONS.md",
         "README.md",
         ".gitignore",

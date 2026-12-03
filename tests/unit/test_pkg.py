@@ -37,12 +37,21 @@ MANIFEST = {
     "base_tag": "v0.0",
     "tag": "v9.99-demo",
     "gates": [],
-    "writable_paths": ["notes/"],
+    "writable_paths": ["notes/", "reports/"],
     "caps": {"max_files": 6, "max_added_lines_excluding_tests": 250},
     "report_path": "reports/demo.md",
     "context_pack": ["README.md"],
     "tail_file": "packages/demo.tail.md",
 }
+
+
+def _seed_closeout_files(root: Path) -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    for name in ("ledger.py", "tripwires.py", "guard_protected_paths.py"):
+        _write(root, "scripts/" + name, (repo_root / "scripts" / name).read_text(encoding="utf-8"))
+    _write(root, "pyproject.toml", (repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    _write(root, "usf/__init__.py", "")
+    _write(root, "tests/test_smoke.py", "def test_ok() -> None:\n    assert True\n")
 
 
 @pytest.fixture
@@ -55,6 +64,7 @@ def env(tmp_path: Path) -> tuple[Path, Path]:
     _write(root, "README.md", "# demo\n")
     _write(root, "packages/demo.json", json.dumps(MANIFEST, indent=2) + "\n")
     _write(root, "packages/demo.tail.md", "# tail\n")
+    _seed_closeout_files(root)
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "seed")
     _git(root, "tag", "v0.0")
@@ -106,3 +116,55 @@ def test_status_unknown_package(env: tuple[Path, Path]) -> None:
     root, dispatch = env
     r = _pkg(root, dispatch, "status", "nope")
     assert r.returncode != 0
+
+
+def _with_manifest(root: Path, extra: dict) -> None:
+    data = dict(MANIFEST)
+    data.update(extra)
+    _write(root, "packages/demo.json", json.dumps(data, indent=2) + "\n")
+    _git(root, "add", "packages/demo.json")
+    _git(root, "commit", "-qm", "manifest")
+    _git(root, "tag", "-f", "v0.0")
+
+
+def test_closeout_held_out_missing_dir_fails(env: tuple[Path, Path]) -> None:
+    root, dispatch = env
+    _with_manifest(root, {"held_out_dir": str(root / "nope")})
+    _pkg(root, dispatch, "prepare", "demo")
+    _git(root, "checkout", "-q", "pkg/demo")
+    _write(root, "notes/n.txt", "x\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "work")
+    _write(root, "reports/demo.md", "x\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "report")
+    r = _pkg(root, dispatch, "closeout", "demo")
+    assert r.returncode != 0
+    summary = (dispatch / "SUMMARY_demo.txt").read_text(encoding="utf-8")
+    assert "FAIL held-out" in summary
+
+
+def test_closeout_held_out_pass(env: tuple[Path, Path], tmp_path: Path) -> None:
+    root, dispatch = env
+    held = tmp_path / "held"
+    held.mkdir()
+    (held / "test_h.py").write_text("def test_h() -> None:\n    assert True\n", encoding="utf-8")
+    _with_manifest(root, {"held_out_dir": str(held)})
+    _pkg(root, dispatch, "prepare", "demo")
+    _git(root, "checkout", "-q", "pkg/demo")
+    _write(root, "notes/n.txt", "x\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "work")
+    _write(
+        root,
+        "reports/demo.md",
+        "files changed\nx\ntests run\nx\ndeviations\nnone\n"
+        "open questions\nnone\nassumptions\nnone\n"
+        "proposed ledger entry\n- 2026-01-01: demo\n",
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "report")
+    r = _pkg(root, dispatch, "closeout", "demo")
+    summary = (dispatch / "SUMMARY_demo.txt").read_text(encoding="utf-8")
+    assert "PASS held-out" in summary, summary
+    assert r.returncode == 0, summary

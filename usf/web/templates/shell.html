@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USF Administration - Setup</title>
+<style>
+:root {
+  --bg: #141413;
+  --sidebar: #1c1b1a;
+  --panel: #1f1e1d;
+  --border: #3a3936;
+  --text: #FAF9F5;
+  --muted: #B0AEA5;
+  --accent: #D97757;
+  --on-accent: #141413;
+  --ok: #8FC9A0;
+  --warn: #E3B341;
+  --error: #E2857A;
+  --focus: #D97757;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  min-height: 100vh;
+}
+a { color: var(--text); }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.layout { display: flex; min-height: 100vh; }
+.rail {
+  width: 260px;
+  flex: 0 0 260px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 32px 24px;
+}
+.brand { font-size: 28px; margin: 0 0 8px 0; }
+.rail nav ul { list-style: none; margin: 24px 0 0 0; padding: 0; }
+.rail nav li { margin: 0 0 8px 0; }
+.rail nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.rail nav a[aria-current="step"] { background: var(--panel); border: 1px solid var(--border); }
+.main { flex: 1; padding: 48px 56px; }
+h1.page-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 44px;
+  margin: 0 0 8px 0;
+}
+.muted { color: var(--muted); font-size: 14px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 24px 0;
+  max-width: 760px;
+}
+.panel h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  margin: 0 0 16px 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex: 0 0 12px; }
+.dot.bad { background: var(--error); }
+.status-word { min-width: 120px; }
+button {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  min-height: 52px;
+}
+.step-line { color: var(--muted); font-size: 14px; margin-top: 24px; }
+</style>
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="rail">
+    <p class="brand">USF Admin</p>
+    <nav aria-label="Setup steps">
+      <ul>
+        {% for s in steps %}
+        <li><a href="#step-{{ s.n }}"{% if s.n == current %} aria-current="step"{% endif %}>Step {{ s.n }}: {{ s.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </aside>
+  <main>
+    <div class="main">
+      <h1 class="page-title">Setup</h1>
+      <p class="muted">Local administration. This server listens on 127.0.0.1 only.</p>
+      <section class="panel" aria-labelledby="models-h">
+        <h2 id="models-h">Models</h2>
+        <div class="row">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="status-word">Works</span>
+          <span>default model</span>
+          <button type="button">Paste</button>
+          <button type="button">Test</button>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="keys-h">
+        <h2 id="keys-h">Keys</h2>
+        <div class="row">
+          <span class="dot bad" aria-hidden="true"></span>
+          <span class="status-word">Needs a key</span>
+          <span>provider key</span>
+          <button type="button">Paste</button>
+          <button type="button">Test</button>
+        </div>
+      </section>
+      <p><button class="primary" type="button">Continue</button></p>
+      <p class="step-line">Step {{ current }} of {{ total }} - Saved automatically</p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -74,8 +74,10 @@ usf/
 
 ## Protected paths (guard-enforced on every slice diff)
 `acceptance/`, `contracts/`, `docs/adr/`, `transitions.yaml`,
-`BUILD_STATE.md`, `docs/DEFERRED.md`, `CONVENTIONS.md`, `README.md`,
-`pyproject.toml`. Migrations already applied at the base ref.
+`BUILD_STATE.md`, `docs/DEFERRED.md`, `docs/UI_CONVENTIONS.md`,
+`docs/interface-snapshot.json`, `CONVENTIONS.md`, `README.md`,
+`pyproject.toml`. Migrations already applied at the base ref. New
+protections require a ledger ruling (Ruling 43).
 
 ## Style
 - `ruff` clean, `mypy --strict` clean on source paths only. No `# type: ignore`

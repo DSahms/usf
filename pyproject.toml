@@ -14,6 +14,10 @@ dependencies = [
     "uuid6>=2024.1.12,<2025",
     "opentelemetry-api>=1.24.0,<2.0",
     "opentelemetry-sdk>=1.24.0,<2.0",
+    "fastapi>=0.165.1,<0.166",
+    "uvicorn>=0.55.0,<0.56",
+    "jinja2>=3.1.6,<3.2",
+    "httpx>=0.29.0,<0.30",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +26,7 @@ dev = [
     "hypothesis>=6.100.0,<7.0",
     "ruff>=0.5.0,<0.6",
     "mypy>=1.10.0,<2.0",
+    "playwright>=1.65.3,<1.66",
 ]
 
 [project.scripts]

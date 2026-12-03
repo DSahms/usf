@@ -32,15 +32,21 @@ Copy-Item (Join-Path $realRoot 'scripts\guard_protected_paths.py') (Join-Path $c
 Set-Content -Path (Join-Path $clone 'BUILD_STATE.md') -Value "# Ledger`n| Slice | Name | Status | Tag | Acceptance | Open |`n|---|---|---|---|---|---|`n| 0 | S | accepted | v0.1 | 1/1 | none |`n`n## Rulings ledger`n- Ruling 1: seed`n" -Encoding UTF8
 $py = Join-Path $realRoot '.venv\Scripts\python.exe'
 
-function New-Manifest($id, $tag) {
+function New-Manifest($id, $tag, $heldOut) {
     $m = @{ id = $id; branch = 'pkg/' + $id; base_tag = 'v0.1'; tag = $tag; gates = @(); writable_paths = @('usf/telemetry/', 'reports/'); caps = @{ max_files = 6; max_added_lines_excluding_tests = 250 }; report_path = 'reports/' + $id + '.md'; context_pack = @('BUILD_STATE.md'); tail_file = 'packages/' + $id + '.tail.md' }
+    if ($heldOut -ne '') { $m['held_out_dir'] = $heldOut }
     $m | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $clone ('packages\' + $id + '.json')) -Encoding UTF8
     Set-Content -Path (Join-Path $clone ('packages\' + $id + '.tail.md')) -Value '# tail' -Encoding UTF8
 }
-New-Manifest 't1' 'v9.99-t1'
-New-Manifest 't2' 'v9.99-t2'
-New-Manifest 't3' 'v9.99-t3'
-New-Manifest 't4' 'v9.99-t4'
+$heldPass = Join-Path $work 'held-pass'
+New-Item -ItemType Directory -Path $heldPass | Out-Null
+Write-Plain (Join-Path $heldPass 'test_h.py') "def test_h() -> None:`n    assert True`n"
+New-Manifest 't1' 'v9.99-t1' ''
+New-Manifest 't2' 'v9.99-t2' ''
+New-Manifest 't3' 'v9.99-t3' ''
+New-Manifest 't4' 'v9.99-t4' ''
+New-Manifest 't5' 'v9.99-t5' $heldPass
+New-Manifest 't6' 'v9.99-t6' (Join-Path $work 'held-missing')
 & git add -A
 & git commit -qm 'seed with manifests'
 & git tag v0.1
@@ -110,6 +116,34 @@ $hb = Prep 't4'
 if ($ha -ne $hb) { throw 'prefix hashes differ' }
 Write-Host ('PREFIX-HASH-A: ' + $ha)
 Write-Host ('PREFIX-HASH-B: ' + $hb)
+
+Pkg @('prepare', 't5') | Out-Null
+Set-Location $clone
+& git checkout -q pkg/t5
+New-Item -ItemType Directory -Path (Join-Path $clone 'usf\telemetry') -Force | Out-Null
+Set-Content -Path (Join-Path $clone 'usf\telemetry\ok.txt') -Value 'x' -Encoding UTF8
+& git add -A; & git commit -qm 'builder work'
+Report 't5' 'none'
+& git add -A; & git commit -qm 'report'
+Pkg @('closeout', 't5'); if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $dispatch 'SUMMARY_t5.txt') -ErrorAction SilentlyContinue; throw 'closeout t5 should PASS (held-out pass)' }
+$sum5 = Get-Content (Join-Path $dispatch 'SUMMARY_t5.txt') -Raw
+if ($sum5 -notmatch 'PASS held-out') { throw 't5 summary must show PASS held-out' }
+Write-Host 'T5 HELD-OUT PASS: PASS'
+
+Pkg @('prepare', 't6') | Out-Null
+Set-Location $clone
+& git checkout -q pkg/t6
+New-Item -ItemType Directory -Path (Join-Path $clone 'usf\telemetry') -Force | Out-Null
+Set-Content -Path (Join-Path $clone 'usf\telemetry\ok.txt') -Value 'x' -Encoding UTF8
+& git add -A; & git commit -qm 'builder work'
+Report 't6' 'none'
+& git add -A; & git commit -qm 'report'
+Pkg @('closeout', 't6'); if ($LASTEXITCODE -eq 0) { throw 'closeout t6 should FAIL (held-out missing)' }
+$sum6 = Get-Content (Join-Path $dispatch 'SUMMARY_t6.txt') -Raw
+if ($sum6 -notmatch 'FAIL held-out') { throw 't6 summary must show FAIL held-out' }
+if (Test-Path (Join-Path $dispatch 'APPROVE_t6.cmd')) { throw 'APPROVE t6 must not exist' }
+Write-Host 'T6 HELD-OUT MISSING REJECT: PASS'
+
 Set-Location $realRoot
 Remove-Item -Recurse -Force $work
 Write-Host 'SELFTEST: ALL PASS'

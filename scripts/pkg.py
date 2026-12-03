@@ -6,6 +6,10 @@ Manifest schema (packages/<id>.json), all fields required unless noted:
   base_tag: string, existing git tag the branch starts from.
   tag: string, release tag created by approve (must not exist yet).
   gates: ordered list of {name, acceptance_dir, expected_count}.
+  held_out_dir: optional path (absolute, or relative to repo root) to
+    held-out tests stored outside the builder checkout; closeout runs
+    them and reports PASS/FAIL; absent dir means FAIL when the field
+    is set.
   writable_paths: list of repo-relative path prefixes the diff must stay in.
   caps: {max_files, max_added_lines_excluding_tests}.
   report_path: repo-relative path, e.g. reports/<id>.md.
@@ -216,6 +220,20 @@ def cmd_closeout(args: argparse.Namespace) -> int:
         detail = "actual=" + str(pgate) + " expected=" + str(gate["expected_count"])
         check("gate " + gate["name"], ok, detail)
 
+    held_out = manifest.get("held_out_dir", "")
+    if held_out:
+        hpath = Path(held_out)
+        if not hpath.is_absolute():
+            hpath = root / hpath
+        if hpath.is_dir() and any(hpath.glob("test*.py")):
+            r = _run(root, python, "-m", "pytest", str(hpath), "-q")
+            hm = re.search(r"(\d+) passed", r.stdout)
+            check("held-out", r.returncode == 0, (hm.group(0) if hm else "no count"))
+        else:
+            check("held-out", False, "missing dir or tests: " + held_out)
+    else:
+        check("held-out", True, "not configured")
+
     r = _run(root, python, "-m", "ruff", "check", "usf", "scripts", "tests")
     out = r.stdout.strip()
     check("ruff check", r.returncode == 0, out.splitlines()[-1] if out else "")
@@ -414,7 +432,7 @@ def cmd_approve(args: argparse.Namespace) -> int:
     try:
         import ctypes
 
-        ctypes.windll.user32.MessageBoxW(0, result, "Approve", 0)
+        ctypes.windll.user32.MessageBoxW(0, result, "Approve", 0x00000000 | 0x00001000 | 0x00040000)
     except Exception:
         pass
     print(result)

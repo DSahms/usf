@@ -1,0 +1,34 @@
+{
+  "base_tag": "v0.20",
+  "branch": "pkg/p1",
+  "caps": {
+    "max_added_lines_excluding_tests": 1500,
+    "max_files": 25
+  },
+  "context_pack": [
+    "CONVENTIONS.md",
+    "docs/UI_CONVENTIONS.md",
+    "docs/adr/0019-accessibility-operator-input.md",
+    "docs/adr/0020-frontend-server-rendered.md",
+    "docs/slices/slice-4.1-web-shell.md"
+  ],
+  "gates": [
+    {
+      "acceptance_dir": "accept-16",
+      "expected_count": 12,
+      "name": "G1"
+    }
+  ],
+  "held_out_dir": "D:/dev/OpenAnthropicSeek/usf-heldout/p1",
+  "id": "p1",
+  "report_path": "reports/p1.md",
+  "tag": "v0.20.1",
+  "tail_file": "packages/p1.tail.md",
+  "writable_paths": [
+    "docs/slices/",
+    "reports/p1.md",
+    "scripts/start_usf.cmd",
+    "tests/",
+    "usf/web/"
+  ]
+}
