@@ -12,6 +12,7 @@ from uuid6 import uuid7
 from usf.domain.errors import BudgetExceeded
 from usf.executor import ExecutionResult, Invocation
 from usf.executor.context import assemble_user_prompt
+from usf.executor.policies import PolicyContext
 from usf.executor.policies import check as check_policy
 from usf.executor.retry import TimeoutGateway
 from usf.gateway.protocol import GatewayRequest, ModelGateway
@@ -165,7 +166,12 @@ class PgExecutor:
                 last_outcome = "gateway_error"
                 last_error_code = row.error_code
                 continue
-            if not check_policy(cell.config.validation_policy, content, response.text):
+            if not check_policy(
+                cell.config.validation_policy,
+                content,
+                response.text,
+                PolicyContext(invocation.project_id, invocation.input_artifact_id),
+            ):
                 row.outcome = "validation_error"
                 row.error_code = "validation_error"
                 row.ended_at = _now()
