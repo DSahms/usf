@@ -129,3 +129,4 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-03: UI conventions Look A approved by the user (A9) 2026-12-03.
 - Ruling 43: UI conventions and the interface snapshot are protected paths. Approved by the user 2026-12-03.
 - 2026-12-03: Ruling 43 recorded: guard now protects docs/UI_CONVENTIONS.md and docs/interface-snapshot.json.
+- 2026-12-03: slice 4.1 web shell accepted (G1 accept-16 12/12); package P1 ready for closeout.
