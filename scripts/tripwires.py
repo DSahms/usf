@@ -74,6 +74,16 @@ def _deferred_names() -> list[str]:
     return names
 
 
+def _deferral_hits(names: list[str], paths: list[str]) -> list[str]:
+    hits = []
+    for name in names:
+        first_word = name.split()[0]
+        for p in paths:
+            if first_word in p.replace("-", " ").replace("_", " ").replace("/", " "):
+                hits.append(p + " matches deferred item: " + name)
+    return hits
+
+
 def cmd_deferral(base: str | None, head: str) -> int:
     if base:
         out = subprocess.run(
@@ -93,12 +103,7 @@ def cmd_deferral(base: str | None, head: str) -> int:
             cwd=ROOT,
         ).stdout
         paths = [p[3:].strip().lower() for p in out.splitlines() if p.strip()]
-    hits = []
-    for name in _deferred_names():
-        first_word = name.split()[0]
-        for p in paths:
-            if first_word in p.replace("-", " ").replace("_", " ").replace("/", " "):
-                hits.append(p + " matches deferred item: " + name)
+    hits = _deferral_hits(_deferred_names(), paths)
     for hit in hits:
         print(hit)
     return 1 if hits else 0

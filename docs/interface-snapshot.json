@@ -1,5 +1,5 @@
 {
-  "frozen_at": "v0.7b.1",
+  "frozen_at": "v0.19",
   "interfaces": {
     "WorkflowEngine": ["start", "signal", "query", "cancel", "get_history"],
     "EventWriter": ["write"],
@@ -14,6 +14,7 @@
     ],
     "Contract": ["SCHEMA_VERSION", "CONTRACT_TYPE", "from_previous"],
     "Executor": ["execute"],
+    "IdempotencyStore": ["get_or_execute", "key_hash"],
     "Settings": ["database_url", "usf_actor", "log_level"]
   }
 }

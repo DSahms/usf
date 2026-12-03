@@ -22,3 +22,6 @@ a new ADR, a version bump, and the sole approver's sign-off. No in-slice edits.
 | 0015 | Concurrency: strictly serialized in Foundation | accepted |
 | 0016 | CLI actor identity and authorization | accepted |
 | 0017 | Live-model acceptance: compatibility vs smoke | accepted |
+| 0019 | Accessibility and operator input | accepted |
+| 0020 | Frontend: server-rendered FastAPI + Jinja2 + HTMX (supersedes D15) | accepted |
+| 0021 | Interface snapshot amendment: IdempotencyStore | accepted |

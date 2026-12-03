@@ -117,3 +117,11 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Idempotency caching: replay only when stored outcome phase matches current phase
 - Contract registry invariants enforced at class definition (ADR 0009)
 - `LocalCasStore.list_orphans` reports real hashes; `PgArtifactStore.list_orphans` scans shards. No sweep (ADR 0012)
+- Ruling 35: Package dispatch extends Ruling 15 and supersedes the 10-file / 500-line cap: packages of about 3-5 slices as ordered gates G1..Gn, starting cap about 25 files / 1,500 added lines excluding tests, retuned after the first package; new unproven infrastructure runs alone. Approved by the user 2026-12-03.
+- Ruling 36: Accessibility principle and operator input rules, ADR 0019. Approved by the user 2026-12-03.
+- Ruling 37: Frontend is server-rendered FastAPI + Jinja2 + HTMX; supersedes D15; ADR 0020. Approved by the user 2026-12-03.
+- Ruling 38: Milestone 4 (Administration GUI) is built before Milestone 3 (Temporal). Approved by the user 2026-12-03.
+- Ruling 39: Operator sign-in: localhost only, no password by default, optional on-screen PIN (ADR 0019). Approved by the user 2026-12-03.
+- Ruling 40: Held-out tests are added before the first Milestone 4 dispatch (2-4 per slice, stored outside the builder checkout, run at close-out). Approved by the user 2026-12-03.
+- Ruling 41: Interface snapshot: IdempotencyStore (get_or_execute, key_hash) added to the frozen interfaces; ADR 0021. Approved by the user 2026-12-03.
+- 2026-12-03: Master Plan v2 approved by the user (A9); Package T merged at 98f1ecc.

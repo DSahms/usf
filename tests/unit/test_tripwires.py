@@ -54,3 +54,33 @@ def test_report_ignores_later_sections(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert run("report", "--file", str(p)).returncode == 0
+
+
+def _deferral_names_live() -> list[str]:
+    repo = Path(__file__).resolve().parents[2]
+    names: list[str] = []
+    for line in (repo / "docs" / "DEFERRED.md").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.startswith("|") and "Deferred item" not in line and "---" not in line:
+            cells = [c.strip() for c in line.split("|")]
+            if len(cells) > 1 and cells[1]:
+                names.append(cells[1].lower())
+    return names
+
+
+def test_deferral_promoted_items_no_longer_trigger() -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("tripwires", str(TRIP))
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    names = _deferral_names_live()
+    lowered = " ".join(names)
+    assert "fastapi" not in lowered
+    assert "admin ui" not in lowered
+    hits = mod._deferral_hits(names, ["usf/web/admin.py", "usf/web/app.py"])
+    assert hits == []
+    assert "customer kiosk" in names
+    hits = mod._deferral_hits(names, ["usf/temporal/adapter.py"])
+    assert len(hits) == 1 and "temporal adapter" in hits[0]
