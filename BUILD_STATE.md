@@ -132,3 +132,4 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-03: slice 4.1 web shell accepted (G1 accept-16 12/12); package P1 ready for closeout.
 - Ruling 44: Wizard flow approved: Database, Models, Keys, Roster, Check everything. Approved by the user 2026-12-03.
 - Ruling 45: Frozen test defect fixed approver-side: accept-17 test_4 called read_text() on the usf/web directory, raising PermissionError on Windows; replaced with rglob over *.py and *.html asserting the fake category strings appear nowhere. Intent and count unchanged.
+- 2026-12-03: wizard slices 4.0/4.2/4.3/4.4 accepted (G1 8/8, G2 10/10, G3 7/7); package P2 ready for closeout.
