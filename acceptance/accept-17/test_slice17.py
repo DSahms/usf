@@ -55,9 +55,13 @@ def test_3_test_builds_category_list_from_endpoint() -> None:
 def test_4_no_hardcoded_categories_in_source() -> None:
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parents[2] / "usf" / "web").read_text()
-    assert "zz-cat-alpha" not in src
-    assert "zz-cat-beta" not in src
+    web_dir = Path(__file__).resolve().parents[2] / "usf" / "web"
+    files = sorted(web_dir.rglob("*.py")) + sorted(web_dir.rglob("*.html"))
+    assert files, "no source files found under usf/web"
+    for path in files:
+        src = path.read_text(encoding="utf-8")
+        assert "zz-cat-alpha" not in src, f"hardcoded category in {path.name}"
+        assert "zz-cat-beta" not in src, f"hardcoded category in {path.name}"
 
 
 def test_5_unreachable_free_llm_says_not_running() -> None:
