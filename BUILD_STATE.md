@@ -125,3 +125,5 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 40: Held-out tests are added before the first Milestone 4 dispatch (2-4 per slice, stored outside the builder checkout, run at close-out). Approved by the user 2026-12-03.
 - Ruling 41: Interface snapshot: IdempotencyStore (get_or_execute, key_hash) added to the frozen interfaces; ADR 0021. Approved by the user 2026-12-03.
 - 2026-12-03: Master Plan v2 approved by the user (A9); Package T merged at 98f1ecc.
+- Ruling 42: Look A (Slate and Clay) is the approved visual design; docs/UI_CONVENTIONS.md records it. Approved by the user 2026-12-03.
+- 2026-12-03: UI conventions Look A approved by the user (A9) 2026-12-03.
