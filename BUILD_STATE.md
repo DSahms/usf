@@ -79,6 +79,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-02: v0.18 = slice 15 accepted (10/10); Foundation complete pending live smoke (Ruling 33)
 - 2026-12-02: v0.18.1 = housekeeping: scripts/live_smoke.py added; live smoke DEFERRED (no provider key)
 - 2026-12-02: v0.18.2 = ledger repair (encoding corruption, rows 13/13c/14/15, rulings 29-33) + ruff format live_smoke.py
+- 2026-12-03: Live smoke 2026-12-03: PASS 1 of 2 providers. Local proxy via openai/auto, 1503 ms, 7 prompt + 1 completion tokens. OPENAI_API_KEY and OPENAI_API_BASE in .env.local point at the local proxy. Second provider deferred (Ruling 34).
 
 ## Rulings ledger
 - Ruling 1/ADR 0018: frozen acceptance tests exempt from lint/mypy/coverage
@@ -109,6 +110,7 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 31: Text not recovered. Stub retained so numbering stays contiguous. Recorded 2026-12-03.
 - Ruling 32: Text not recovered. Stub retained so numbering stays contiguous. Recorded 2026-12-03.
 - Ruling 33: Foundation slices 0-15 were accepted with scripts/live_smoke.py never run (status DEFERRED). Foundation completion requires the live smoke on two live providers with a configuration-only switch (A16), or an explicit deferral ruling.
+- Ruling 34: Live-smoke provider count. The Foundation live smoke passed on one provider (local OpenAI-compatible proxy, openai/auto, 2026-12-03). The A16 second live provider is deferred and must pass before the first customer-facing milestone (Milestone 5). Approved by the user 2026-12-03.
 
 ## Interface notes
 - `WorkflowEngine.signal()` opens its own session (frozen signature carries no Session param - accepted for Foundation)
