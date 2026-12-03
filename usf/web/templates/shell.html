@@ -93,6 +93,18 @@ h1.page-title {
 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex: 0 0 12px; }
 .dot.bad { background: var(--error); }
 .status-word { min-width: 120px; }
+label.field { display: flex; flex-direction: column; gap: 8px; }
+select, input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 12px;
+  max-width: 100%;
+}
 button {
   font: inherit;
   min-height: 44px;
@@ -110,7 +122,7 @@ button.primary {
   color: var(--on-accent);
   min-height: 52px;
 }
-.panel, .row, .step-line, h1.page-title, p { overflow-wrap: break-word; max-width: 100%; }
+.panel, .row, .step-line, .verdict, h1.page-title, p { overflow-wrap: break-word; max-width: 100%; }
 .step-line { color: var(--muted); font-size: 14px; margin-top: 24px; }
 </style>
 <script src="/static/htmx.min.js" defer></script>
@@ -122,35 +134,15 @@ button.primary {
     <nav aria-label="Setup steps">
       <ul>
         {% for s in steps %}
-        <li><a href="#step-{{ s.n }}"{% if s.n == current %} aria-current="step"{% endif %}>Step {{ s.n }}: {{ s.name }}</a></li>
+        <li><a href="{{ s.path }}"{% if s.n == current %} aria-current="step"{% endif %}>Step {{ s.n }}: {{ s.name }}</a></li>
         {% endfor %}
       </ul>
     </nav>
   </aside>
   <main>
-    <h1 class="page-title">Setup</h1>
+    <h1 class="page-title">{{ title }}</h1>
     <p class="muted">Local administration. This server listens on 127.0.0.1 only.</p>
-    <section class="panel" aria-labelledby="models-h">
-      <h2 id="models-h">Models</h2>
-      <div class="row">
-        <span class="dot" aria-hidden="true"></span>
-        <span class="status-word">Works</span>
-        <span>default model</span>
-        <button type="button">Paste</button>
-        <button type="button">Test</button>
-      </div>
-    </section>
-    <section class="panel" aria-labelledby="keys-h">
-      <h2 id="keys-h">Keys</h2>
-      <div class="row">
-        <span class="dot bad" aria-hidden="true"></span>
-        <span class="status-word">Needs a key</span>
-        <span>provider key</span>
-        <button type="button">Paste</button>
-        <button type="button">Test</button>
-      </div>
-    </section>
-    <p><button class="primary" type="button">Continue</button></p>
+    {{ body | safe }}
     <p class="step-line">Step {{ current }} of {{ total }} - Saved automatically</p>
   </main>
 </div>
