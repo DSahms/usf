@@ -49,9 +49,41 @@ jobs:
         run: make accept-1
       - name: Acceptance slice 2
         run: make accept-2
+      - name: Acceptance manifest sweep
+        run: |
+          python - <<'EOF'
+          import json, subprocess, sys
+          manifest = json.load(open('scripts/accept_manifest.json'))
+          failed = False
+          for d in sorted(manifest):
+              expected = manifest[d]
+              r = subprocess.run(
+                  ['python', '-m', 'pytest', 'acceptance/' + d,
+                   '-q', '--import-mode=importlib'],
+                  capture_output=True, text=True)
+              tail = (r.stdout.strip().splitlines() or [''])[-1]
+              ok = (r.returncode == 0 and tail.startswith(str(expected) + ' passed'))
+              print(('PASS ' if ok else 'FAIL ') + d
+                    + ' expected=' + str(expected) + ' summary=' + tail)
+              if not ok:
+                  failed = True
+          sys.exit(1 if failed else 0)
+          EOF
+      - name: Skip/xfail ban
+        run: python scripts/tripwires.py skip-ban
       - name: Protected-path guard
-        if: github.event_name == 'pull_request'
         run: >-
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
           python scripts/guard_protected_paths.py
           --base origin/${{ github.base_ref }}
-          --head HEAD
+          --head HEAD;
+          else
+          BEFORE="${{ github.event.before }}";
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+          echo "guard skipped: no before SHA";
+          else
+          python scripts/guard_protected_paths.py
+          --base "$BEFORE"
+          --head "${{ github.sha }}";
+          fi;
+          fi
