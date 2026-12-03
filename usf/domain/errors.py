@@ -80,3 +80,15 @@ class BudgetExceeded(USFError):
     """A cell or agent budget was reached or exceeded."""
 
     code = "budget_exceeded"
+
+
+class UnknownActor(USFError):
+    """No actor with the requested name exists."""
+
+    code = "unknown_actor"
+
+
+class ActorUnauthorized(USFError):
+    """The actor's role does not permit the requested action."""
+
+    code = "actor_unauthorized"

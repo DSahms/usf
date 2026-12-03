@@ -9,7 +9,10 @@ from importlib.metadata import version as _pkg_version
 
 import click
 
+from usf.cli.approve import approve
 from usf.cli.demo import demo_echo
+from usf.cli.intake import intake
+from usf.cli.override import override
 from usf.correlation import bind, new_correlation_id
 from usf.logging import configure_logging
 from usf.settings import load_env_local
@@ -28,8 +31,9 @@ def get_version() -> str:
 
 
 @click.group()
+@click.option("--actor", default=None, help="Actor name for this invocation.")
 @click.version_option(version=get_version(), prog_name="usf")
-def app() -> None:
+def app(actor: str | None) -> None:
     """Unified Software Factory CLI."""
     configure_logging(os.environ.get("LOG_LEVEL", "INFO"))
     # Process-lifetime binding: the CLI is a short-lived process, so the
@@ -38,7 +42,11 @@ def app() -> None:
     # garbage-collected immediately, resetting the correlation ID.
     binding = bind(new_correlation_id())
     binding.__enter__()
-    click.get_current_context().obj = binding
+    # The actor name is resolved against the DB in each command that needs
+    # an actor, never at group level (existing actor-free commands keep
+    # working). USF_ACTOR is the fallback when --actor is absent.
+    ctx_obj = {"binding": binding, "actor_name": actor or os.environ.get("USF_ACTOR")}
+    click.get_current_context().obj = ctx_obj
 
 
 @app.command()
@@ -50,3 +58,6 @@ def version() -> None:
 
 
 app.add_command(demo_echo)
+app.add_command(intake)
+app.add_command(approve)
+app.add_command(override)
