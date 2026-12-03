@@ -31,13 +31,17 @@ body {
 a { color: var(--text); }
 :focus { outline: none; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.layout { display: flex; min-height: 100vh; }
+.layout { display: flex; min-height: 100vh; flex-wrap: wrap; min-width: 0; }
 .rail {
-  width: 260px;
-  flex: 0 0 260px;
+  width: 100%;
+  flex: 1 1 100%;
+  min-width: 0;
   background: var(--sidebar);
   border-right: 1px solid var(--border);
   padding: 32px 24px;
+}
+@media (min-width: 700px) {
+  .rail { width: 260px; flex: 0 1 260px; }
 }
 .brand { font-size: 28px; margin: 0 0 8px 0; }
 .rail nav ul { list-style: none; margin: 24px 0 0 0; padding: 0; }
@@ -51,7 +55,13 @@ a { color: var(--text); }
   text-decoration: none;
 }
 .rail nav a[aria-current="step"] { background: var(--panel); border: 1px solid var(--border); }
-.main { flex: 1; padding: 48px 56px; }
+main { flex: 1 1 100%; min-width: 0; max-width: 100%; padding: 48px 56px; }
+@media (min-width: 700px) {
+  main { flex: 1 1 320px; }
+}
+@media (max-width: 699px) {
+  main { padding: 24px 16px; }
+}
 h1.page-title {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
@@ -74,6 +84,7 @@ h1.page-title {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   min-height: 44px;
@@ -99,6 +110,7 @@ button.primary {
   color: var(--on-accent);
   min-height: 52px;
 }
+.panel, .row, .step-line, h1.page-title, p { overflow-wrap: break-word; max-width: 100%; }
 .step-line { color: var(--muted); font-size: 14px; margin-top: 24px; }
 </style>
 <script src="/static/htmx.min.js" defer></script>
@@ -116,32 +128,30 @@ button.primary {
     </nav>
   </aside>
   <main>
-    <div class="main">
-      <h1 class="page-title">Setup</h1>
-      <p class="muted">Local administration. This server listens on 127.0.0.1 only.</p>
-      <section class="panel" aria-labelledby="models-h">
-        <h2 id="models-h">Models</h2>
-        <div class="row">
-          <span class="dot" aria-hidden="true"></span>
-          <span class="status-word">Works</span>
-          <span>default model</span>
-          <button type="button">Paste</button>
-          <button type="button">Test</button>
-        </div>
-      </section>
-      <section class="panel" aria-labelledby="keys-h">
-        <h2 id="keys-h">Keys</h2>
-        <div class="row">
-          <span class="dot bad" aria-hidden="true"></span>
-          <span class="status-word">Needs a key</span>
-          <span>provider key</span>
-          <button type="button">Paste</button>
-          <button type="button">Test</button>
-        </div>
-      </section>
-      <p><button class="primary" type="button">Continue</button></p>
-      <p class="step-line">Step {{ current }} of {{ total }} - Saved automatically</p>
-    </div>
+    <h1 class="page-title">Setup</h1>
+    <p class="muted">Local administration. This server listens on 127.0.0.1 only.</p>
+    <section class="panel" aria-labelledby="models-h">
+      <h2 id="models-h">Models</h2>
+      <div class="row">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="status-word">Works</span>
+        <span>default model</span>
+        <button type="button">Paste</button>
+        <button type="button">Test</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="keys-h">
+      <h2 id="keys-h">Keys</h2>
+      <div class="row">
+        <span class="dot bad" aria-hidden="true"></span>
+        <span class="status-word">Needs a key</span>
+        <span>provider key</span>
+        <button type="button">Paste</button>
+        <button type="button">Test</button>
+      </div>
+    </section>
+    <p><button class="primary" type="button">Continue</button></p>
+    <p class="step-line">Step {{ current }} of {{ total }} - Saved automatically</p>
   </main>
 </div>
 </body>
