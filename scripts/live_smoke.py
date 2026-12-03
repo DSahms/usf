@@ -16,6 +16,15 @@ import time
 import urllib.request
 from datetime import UTC, datetime
 
+# Cheapest current small chat model per provider, verified against the
+# installed litellm 1.111.1 model registry (get_llm_provider resolves each).
+MODELS = {
+    "anthropic": "anthropic/claude-haiku-5-5",
+    "openai": "gpt-5-nano",
+    "gemini": "gemini/gemini-2.5-flash-lite",
+    "groq": "groq/openai/gpt-oss-20b",
+}
+
 
 def _ollama_first_model() -> str | None:
     try:
@@ -23,23 +32,24 @@ def _ollama_first_model() -> str | None:
             data = json.load(r)
             models = data.get("models", [])
             if models:
-                return models[0].get("name")
+                name = models[0].get("name")
+                return name if isinstance(name, str) else None
     except Exception:
         return None
     return None
 
 
 def detect_provider() -> tuple[str, str, str]:
-    for env_key, provider, model in [
-        ("OPENAI_API_KEY", "openai", "gpt-4o-mini"),
-        ("ANTHROPIC_API_KEY", "anthropic", "claude-3-5-haiku-20241022"),
-        ("GEMINI_API_KEY", "gemini", "gemini/gemini-1.5-flash"),
-        ("GOOGLE_API_KEY", "gemini", "gemini/gemini-1.5-flash"),
-        ("GROQ_API_KEY", "groq", "groq/llama-3.1-8b-instant"),
+    for env_key, provider in [
+        ("OPENAI_API_KEY", "openai"),
+        ("ANTHROPIC_API_KEY", "anthropic"),
+        ("GEMINI_API_KEY", "gemini"),
+        ("GOOGLE_API_KEY", "gemini"),
+        ("GROQ_API_KEY", "groq"),
     ]:
         val = os.environ.get(env_key, "").strip()
         if val:
-            return provider, model, val
+            return provider, MODELS[provider], val
     ollama_model = _ollama_first_model()
     if ollama_model:
         return "ollama", f"ollama/{ollama_model}", "ollama"
