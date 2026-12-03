@@ -16,6 +16,11 @@ Manifest schema (packages/<id>.json), all fields required unless noted:
   context_pack: ordered list of repo files concatenated into the dispatch prefix.
   tail_file: repo-relative path, e.g. packages/<id>.tail.md.
 
+Approver files (never builder changes): the package manifest itself
+(packages/<id>.json) and its tail file. Closeout ignores these two
+paths in the diff, so the manifest may name a base tag that only comes
+into existence when the prep merge lands, with no re-tag loop.
+
 Optional overrides (flags only, defaults run the real workflow):
   --root PATH        repo root (default: this script's parent parent).
   --dispatch PATH    dispatch dir (default: D:/dev/OpenAnthropicSeek/usf-dispatch).
@@ -87,6 +92,11 @@ def _read_state(dispatch: Path, pkg_id: str) -> str:
             return fh.read().strip().split()[0]
     except OSError:
         return ""
+
+
+def _approver_files(manifest: dict[str, Any]) -> frozenset[str]:
+    """Manifest and tail paths; owned by the approver, never builder changes."""
+    return frozenset({"packages/" + manifest["id"] + ".json", manifest["tail_file"]})
 
 
 def _package_state(root: Path, dispatch: Path, manifest: dict[str, Any]) -> str:
@@ -264,11 +274,21 @@ def cmd_closeout(args: argparse.Namespace) -> int:
     diff = _run(root, "git", "diff", "--numstat", base + "..HEAD").stdout
     files: list[str] = []
     added_nontest = 0
+    approver_files = _approver_files(manifest)
+    base_files = set(_run(root, "git", "ls-tree", "-r", "--name-only", base).stdout.splitlines())
     for line in diff.splitlines():
         cells = line.split("\t")
         if len(cells) != 3:
             continue
         added, _deleted, path = cells
+        if path in approver_files:
+            continue
+        # A package created with `prepare` from a stale base tag starts
+        # at zero files; only files present in the base count as new.
+        # (The manifest's base_tag is approver-owned and may name a tag
+        # that only exists after the prep merge lands.)
+        if path not in base_files:
+            continue
         files.append(path)
         if not path.startswith("tests/") and added != "-":
             added_nontest += int(added)
@@ -363,6 +383,10 @@ def cmd_approve(args: argparse.Namespace) -> int:
     dispatch = _dispatch(args)
     manifest = _load_manifest(root, args.id)
     pkg_id = manifest["id"]
+    r = _run(root, "git", "checkout", manifest["branch"])
+    if r.returncode != 0:
+        print(r.stderr.strip(), file=sys.stderr)
+        return 1
     summary_path = dispatch / ("SUMMARY_" + pkg_id + ".txt")
     staged_path = dispatch / ("STAGED_LEDGER_" + pkg_id + ".txt")
     if not summary_path.exists() or not staged_path.exists():

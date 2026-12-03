@@ -37,6 +37,7 @@ function New-Manifest($id, $tag, $heldOut) {
     if ($heldOut -ne '') { $m['held_out_dir'] = $heldOut }
     $m | ConvertTo-Json -Depth 5 | Set-Content -Path (Join-Path $clone ('packages\' + $id + '.json')) -Encoding UTF8
     Set-Content -Path (Join-Path $clone ('packages\' + $id + '.tail.md')) -Value '# tail' -Encoding UTF8
+    & git add -A; & git commit -qm ('manifest ' + $id)
 }
 $heldPass = Join-Path $work 'held-pass'
 New-Item -ItemType Directory -Path $heldPass | Out-Null
@@ -143,6 +144,42 @@ $sum6 = Get-Content (Join-Path $dispatch 'SUMMARY_t6.txt') -Raw
 if ($sum6 -notmatch 'FAIL held-out') { throw 't6 summary must show FAIL held-out' }
 if (Test-Path (Join-Path $dispatch 'APPROVE_t6.cmd')) { throw 'APPROVE t6 must not exist' }
 Write-Host 'T6 HELD-OUT MISSING REJECT: PASS'
+
+Set-Location $clone
+& git checkout -q main
+New-Manifest 't7' 'v9.99-t7' ''
+New-Manifest 't8' 'v9.99-t8' ''
+& git add -A; & git commit -qm 'late manifests'
+& git tag -f v0.1
+Pkg @('prepare', 't7') | Out-Null
+Set-Location $clone
+& git checkout -q pkg/t7
+Set-Content -Path (Join-Path $clone 'packages\t7.json') -Value ((Get-Content (Join-Path $clone 'packages\t7.json') -Raw).Replace('"base_tag": "v0.1"', '"base_tag": "v0.1"')) -Encoding UTF8
+New-Item -ItemType Directory -Path (Join-Path $clone 'usf\telemetry') -Force | Out-Null
+Set-Content -Path (Join-Path $clone 'usf\telemetry\ok.txt') -Value 'x' -Encoding UTF8
+& git add -A; & git commit -qm 'builder work plus approver manifest touch'
+Report 't7' 'none'
+& git add -A; & git commit -qm 'report'
+Pkg @('closeout', 't7'); if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $dispatch 'SUMMARY_t7.txt') -ErrorAction SilentlyContinue; throw 'closeout t7 should PASS (manifest diff ignored)' }
+$sum7 = Get-Content (Join-Path $dispatch 'SUMMARY_t7.txt') -Raw
+if ($sum7 -notmatch 'PASS writable-paths') { throw 't7 summary must show PASS writable-paths' }
+if ($sum7 -match 'packages/t7.json') { throw 't7 summary must not list the manifest as a builder file' }
+Write-Host 'T7 APPROVER-FILES IGNORED: PASS'
+
+Pkg @('prepare', 't8') | Out-Null
+Set-Location $clone
+& git checkout -q pkg/t8
+New-Item -ItemType Directory -Path (Join-Path $clone 'usf\telemetry') -Force | Out-Null
+Set-Content -Path (Join-Path $clone 'usf\telemetry\ok.txt') -Value 'x' -Encoding UTF8
+& git add -A; & git commit -qm 'builder work'
+Report 't8' 'none'
+& git add -A; & git commit -qm 'report'
+Pkg @('closeout', 't8'); if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $dispatch 'SUMMARY_t8.txt') -ErrorAction SilentlyContinue; throw 'closeout t8 should PASS' }
+& git checkout -q main
+Pkg @('approve', 't8'); if ($LASTEXITCODE -ne 0) { throw 'approve t8 failed from main' }
+if ((& git rev-parse --abbrev-ref HEAD).Trim() -ne 'main') { throw 'approve t8 did not end on main' }
+if (-not (& git tag --list 'v9.99-t8')) { throw 'tag t8 missing' }
+Write-Host 'T8 APPROVE FROM MAIN: PASS'
 
 Set-Location $realRoot
 Remove-Item -Recurse -Force $work

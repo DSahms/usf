@@ -20,6 +20,13 @@ def _git(repo: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
 
 
+def _branch(repo: Path) -> str:
+    out = subprocess.run(
+        ["git", "branch", "--show-current"], cwd=repo, check=True, capture_output=True, text=True
+    )
+    return out.stdout.strip()
+
+
 def _write(repo: Path, relpath: str, content: str) -> None:
     target = repo / relpath
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -62,6 +69,7 @@ def env(tmp_path: Path) -> tuple[Path, Path]:
     _git(root, "config", "user.email", "test@example.invalid")
     _git(root, "config", "user.name", "test")
     _write(root, "README.md", "# demo\n")
+    _write(root, "BUILD_STATE.md", "# Ledger\n")
     _write(root, "packages/demo.json", json.dumps(MANIFEST, indent=2) + "\n")
     _write(root, "packages/demo.tail.md", "# tail\n")
     _seed_closeout_files(root)
@@ -144,17 +152,13 @@ def test_closeout_held_out_missing_dir_fails(env: tuple[Path, Path]) -> None:
     assert "FAIL held-out" in summary
 
 
-def test_closeout_held_out_pass(env: tuple[Path, Path], tmp_path: Path) -> None:
+def test_closeout_ignores_approver_manifest_and_tail(env: tuple[Path, Path]) -> None:
     root, dispatch = env
-    held = tmp_path / "held"
-    held.mkdir()
-    (held / "test_h.py").write_text("def test_h() -> None:\n    assert True\n", encoding="utf-8")
-    _with_manifest(root, {"held_out_dir": str(held)})
     _pkg(root, dispatch, "prepare", "demo")
     _git(root, "checkout", "-q", "pkg/demo")
     _write(root, "notes/n.txt", "x\n")
-    _git(root, "add", "-A")
-    _git(root, "commit", "-qm", "work")
+    _write(root, "packages/demo.json", json.dumps(MANIFEST, indent=2) + "\n")
+    _write(root, "packages/demo.tail.md", "# tail\n")
     _write(
         root,
         "reports/demo.md",
@@ -163,8 +167,35 @@ def test_closeout_held_out_pass(env: tuple[Path, Path], tmp_path: Path) -> None:
         "proposed ledger entry\n- 2026-01-01: demo\n",
     )
     _git(root, "add", "-A")
-    _git(root, "commit", "-qm", "report")
+    _git(root, "commit", "-qm", "work")
     r = _pkg(root, dispatch, "closeout", "demo")
     summary = (dispatch / "SUMMARY_demo.txt").read_text(encoding="utf-8")
-    assert "PASS held-out" in summary, summary
+    assert "PASS writable-paths" in summary, summary
+    assert "packages/demo.json" not in summary.split("files: ")[-1], summary
     assert r.returncode == 0, summary
+
+
+def test_approve_checks_out_package_branch(env: tuple[Path, Path], tmp_path: Path) -> None:
+    root, dispatch = env
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", "-q", str(origin)], check=True)
+    _git(root, "remote", "add", "origin", str(origin))
+    _git(root, "push", "-q", "origin", "main")
+    _pkg(root, dispatch, "prepare", "demo")
+    _git(root, "checkout", "-q", "pkg/demo")
+    _write(root, "notes/n.txt", "x\n")
+    _write(
+        root,
+        "reports/demo.md",
+        "files changed\nx\ntests run\nx\ndeviations\nnone\n"
+        "open questions\nnone\nassumptions\nnone\n"
+        "proposed ledger entry\n- 2026-01-01: demo\n",
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "work")
+    r = _pkg(root, dispatch, "closeout", "demo")
+    assert r.returncode == 0, (dispatch / "SUMMARY_demo.txt").read_text(encoding="utf-8")
+    _git(root, "checkout", "-q", "main")
+    r = _pkg(root, dispatch, "approve", "demo")
+    assert r.returncode == 0, r.stderr
+    assert _branch(root) == "main"
