@@ -6,7 +6,7 @@ import dataclasses
 import pytest
 from sqlalchemy import text
 
-from helpers import EchoGateway, make_invocation, price_table
+from helpers11 import EchoGateway, make_invocation, price_table
 
 
 def test_invocation_and_result_are_dataclasses_with_frozen_fields(ns):
@@ -111,7 +111,7 @@ def test_executor_does_not_commit(ns, session, world):
 
 
 def test_missing_cell_raises_config_not_found(ns, session, world):
-    from helpers import new_name
+    from helpers11 import new_name
     inv = make_invocation(ns, world, cell_id=new_name("ghost"))
     ex = ns.ex.PgExecutor(session=session, gateway=EchoGateway(), prices=price_table(ns))
     with pytest.raises(ns.errors.ConfigNotFound):

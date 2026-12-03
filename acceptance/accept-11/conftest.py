@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
-# Ruling 21: put this directory on sys.path so `from helpers import ...`
+# Ruling 21: put this directory on sys.path so `from helpers11 import ...`
 # in test files resolves under any pytest import mode.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -69,7 +69,7 @@ def ns() -> SimpleNamespace:
 
 @pytest.fixture
 def world(ns, session):
-    from helpers import agent_cfg, cell_cfg, new_name
+    from helpers11 import agent_cfg, cell_cfg, new_name
     proj = ns.projects.create(session, name=new_name("proj"), phase="production")
     a_name, c_name = new_name("agent"), new_name("cell")
     ns.agents.create_agent(session, a_name, agent_cfg(ns), "approver")

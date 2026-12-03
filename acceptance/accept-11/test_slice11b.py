@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import text
 
-from helpers import (
+from helpers11 import (
     EchoGateway, SlowGateway, SequencedGateway, WrongGateway,
     cell_cfg, make_invocation, price_table,
 )
@@ -82,7 +82,7 @@ def test_validation_exhausted_returns_error(ns, session, world):
 
 
 def test_timeout_marks_attempt_and_escalates(ns, session, world):
-    from helpers import cell_cfg as _cc
+    from helpers11 import cell_cfg as _cc
     ns.cells.edit_cell(session, world.cell,
                        _cc(ns, world.agent, timeout_s=1, max_attempts=1), "approver")
     session.flush()
@@ -100,7 +100,7 @@ def test_timeout_marks_attempt_and_escalates(ns, session, world):
 
 
 def test_max_attempts_controls_retry_count(ns, session, world):
-    from helpers import cell_cfg as _cc
+    from helpers11 import cell_cfg as _cc
     ns.cells.edit_cell(session, world.cell,
                        _cc(ns, world.agent, max_attempts=1), "approver")
     session.flush()
