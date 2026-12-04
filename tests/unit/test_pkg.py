@@ -294,5 +294,5 @@ def test_approve_writes_result_file_no_dialog_no_clipboard(
     assert "MessageBoxW" not in src
     assert "SetClipboardData" not in src
     assert "OpenClipboard" not in src
-    assert "os.environ.get(\"USF_APPROVE_DIALOG\"" not in src
-    assert "USF_APPROVE_DIALOG', \"\")" not in src
+    assert 'os.environ.get("USF_APPROVE_DIALOG"' not in src
+    assert 'USF_APPROVE_DIALOG\', "")' not in src
