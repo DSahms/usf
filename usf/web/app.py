@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
-from usf.web import progress
+from usf.web import progress, session
 from usf.web.providers import NOT_RUNNING_MESSAGE, registry
 
 HERE = Path(__file__).resolve().parent
@@ -108,6 +108,7 @@ def create_app() -> FastAPI:
     @app.get("/database", response_class=HTMLResponse)
     def database(request: Request) -> HTMLResponse:
         progress.save_step(1)
+        session.ensure_admin_actor()
         return _render(templates, request, 1, "Database", _database_body())
 
     @app.get("/models", response_class=HTMLResponse)
@@ -115,6 +116,10 @@ def create_app() -> FastAPI:
         progress.save_step(2)
         selected = progress.saved_selection("models_provider", "FREE-LLM")
         provider = html.escape(selected)
+        skipped = progress.saved_selection("skipped_providers", "")
+        base_url = html.escape(
+            progress.saved_selection("models_base_url", "http://127.0.0.1:4000/v1")
+        )
         body = (
             '<section class="panel" aria-labelledby="models-h">'
             '<h2 id="models-h">Models</h2>'
@@ -125,14 +130,54 @@ def create_app() -> FastAPI:
             "</div>"
             f"<div class='row'>{_provider_select(selected)}</div>"
             '<div class="row">'
+            '<label class="field">Provider base URL'
+            f'<input id="provider-base-url" name="base_url" type="text" value="{base_url}">'
+            "</label>"
+            "</div>"
+            '<div class="row">'
             '<button id="test-models" type="button">Test</button>'
+            f'<button id="skip-provider" type="button">skip this provider: {provider}</button>'
             "</div>"
             '<div class="row"><span class="status">'
             f"Models ready: {provider} selected"
             "</span></div>"
+            f'<div class="row"><span class="status">Skipped: {html.escape(skipped) if skipped else "none"}</span></div>'
             "</section>"
         )
         return _render(templates, request, 2, "Models", body)
+
+    @app.post("/models/skip", response_class=HTMLResponse)
+    async def skip_provider(request: Request) -> HTMLResponse:
+        if not session.admin_created():
+            return Response("no operator session", status_code=401)
+        session.require_operator("admin")
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = {}
+        form_provider = str(payload.get("provider", "")) if isinstance(payload, dict) else ""
+        skipped = progress.saved_selection("skipped_providers", "")
+        current = [s for s in skipped.split(",") if s]
+        if form_provider and form_provider not in current:
+            current.append(form_provider)
+        progress.save_selection("skipped_providers", ",".join(current))
+        return _render(templates, request, 2, "Models", "<p>skipped</p>")
+
+    @app.post("/session/pin")
+    async def set_session_pin(request: Request) -> Response:
+        if not session.admin_created():
+            return Response("no operator session", status_code=401)
+        session.require_operator("admin")
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = {}
+        pin = str(payload.get("pin", "")) if isinstance(payload, dict) else ""
+        try:
+            session.set_pin(pin)
+        except ValueError:
+            return Response("invalid PIN: 4-8 digits required", status_code=400)
+        return Response("PIN set", status_code=200)
 
     @app.get("/keys", response_class=HTMLResponse)
     def keys(request: Request) -> HTMLResponse:
@@ -207,11 +252,27 @@ def create_app() -> FastAPI:
             '<h2 id="check-h">Check everything</h2>'
             f"{overall}"
             f'<div class="row"><span class="status">{NOT_RUNNING_MESSAGE}</span></div>'
+            f"{_pin_pad()}"
             "</section>"
         )
         return _render(templates, request, 5, "Check everything", body)
 
     return app
+
+
+def _pin_pad() -> str:
+    keys = "".join(
+        f'<button type="button" data-pin-key="{d}" aria-label="PIN key {d}">{d}</button>'
+        for d in ("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+    )
+    return (
+        '<div class="row"><span class="status-word">Optional PIN</span>'
+        "<span>Set a PIN by clicks: press keys then Enter</span></div>"
+        f'<div class="row" role="group" aria-label="PIN number pad">{keys}'
+        '<button type="button" data-pin-key="clear" aria-label="Clear PIN">Clear</button>'
+        '<button type="button" data-pin-key="enter" aria-label="Enter PIN">Enter</button>'
+        "</div>"
+    )
 
 
 def _database_body() -> str:

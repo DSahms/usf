@@ -9,6 +9,10 @@ from typing import Any
 from usf.domain.errors import GatewayError, LiveDisabled, MissingApiKey
 from usf.gateway.protocol import GatewayRequest, GatewayResponse
 
+#: Environment variable consulted when a call carries no explicit base_url
+#: (slice 4.0: absent base_url falls back to the environment).
+BASE_URL_ENV_VAR = "FREE_LLM_BASE_URL"
+
 
 class LiteLLMGateway:
     """Adapter over a LiteLLM-style ``completion`` function.
@@ -25,7 +29,9 @@ class LiteLLMGateway:
         self._completion_fn = completion_fn
         self._api_key_resolver = api_key_resolver
 
-    def complete(self, request: GatewayRequest) -> GatewayResponse:
+    def complete(
+        self, request: GatewayRequest, base_url: str | None = None
+    ) -> GatewayResponse:
         fn = self._completion_fn
         if fn is None:
             if os.environ.get("USF_LIVE_SMOKE") != "1":
@@ -42,9 +48,10 @@ class LiteLLMGateway:
             key = os.environ.get(request.api_key_ref, "")
         if not key:
             raise MissingApiKey(
-                f"no API key for ref: {request.api_key_ref}",
-                context={"api_key_ref": request.api_key_ref},
+                "no API key for ref",
+                context={},
             )
+        resolved_base_url = base_url or os.environ.get(BASE_URL_ENV_VAR, "")
         resp = fn(
             model=request.model,
             messages=[
@@ -53,6 +60,7 @@ class LiteLLMGateway:
             ],
             max_tokens=request.max_tokens,
             api_key=key,
+            base_url=resolved_base_url,
         )
         try:
             text = resp["choices"][0]["message"]["content"]
