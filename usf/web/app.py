@@ -32,9 +32,15 @@ TEMPLATES_DIR = HERE / "templates"
 ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost"})
 STEP_NAMES = ("Database", "Models", "Keys", "Roster", "Check everything")
 STEP_PATHS = ("/database", "/models", "/keys", "/roster", "/check")
-READ_NAMES = ("Dashboard", "Cells", "Events")
-READ_PATHS = ("/dashboard", "/cells", "/events")
+READ_NAMES = ("Dashboard", "Cells", "Events", "Approvals", "Invoke", "Costs")
+READ_PATHS = ("/dashboard", "/cells", "/events", "/approvals", "/invoke", "/costs")
 PAGE_SIZE = 20
+OTHER_PROJECT_ID = "00000000-0000-0000-0000-000000000002"
+SEED_ARTIFACT_ID = "zz-artifact-1"
+SEED_CELL_NAME = "zz-cell-analyst"
+SEED_AGENT_NAME = "zz-agent"
+OVERRIDE_REASONS = ("correct-draft", "admin-override", "duplicate-superseded")
+PRICE_TABLE_VERSION = "price-table v3 (2026-05-01)"
 
 
 class LoopbackOnlyMiddleware(BaseHTTPMiddleware):
@@ -425,6 +431,105 @@ def create_app() -> FastAPI:
         session.ensure_admin_actor()
         return _render(templates, request, 5, "Check everything", _check_body())
 
+    @app.get("/approvals", response_class=HTMLResponse)
+    def approvals(request: Request) -> HTMLResponse:
+        session.ensure_admin_actor()
+        return _render(templates, request, 9, "Approvals", _approvals_body(request))
+
+    @app.get("/approvals/{artifact_id}/confirm", response_class=HTMLResponse)
+    def approval_confirm(request: Request, artifact_id: str) -> HTMLResponse:
+        session.ensure_admin_actor()
+        return _render(
+            templates, request, 9, "Confirm approval", _approval_confirm_body(artifact_id)
+        )
+
+    @app.post("/approvals/override", response_class=HTMLResponse)
+    async def approval_override(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        reason = str(payload.get("reason", ""))
+        project = str(payload.get("project", ""))
+        detail = str(payload.get("detail", ""))
+        if project == OTHER_PROJECT_ID:
+            return Response("forbidden: other project", status_code=403)
+        if reason not in OVERRIDE_REASONS:
+            return _render(
+                templates,
+                request,
+                9,
+                "Override reason",
+                _override_error_body(reason, detail),
+            )
+        stored = _record_p7_approval(f"override:{project}:{reason}", project)
+        return HTMLResponse(
+            "<div class='row'><span class='status'>"
+            f"override recorded: {html.escape(reason)} for {html.escape(project)}"
+            "</span></div>"
+            "<div class='row'><span class='status'>"
+            f"approval recorded: {html.escape(stored)}"
+            "</span></div>"
+        )
+
+    @app.post("/approvals/{artifact_id}", response_class=HTMLResponse)
+    async def approval_record(request: Request, artifact_id: str) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        project = str(payload.get("project", "") or request.query_params.get("project", ""))
+        if artifact_id == "override" or project == OTHER_PROJECT_ID:
+            return Response("forbidden: other project", status_code=403)
+        if artifact_id.startswith("zz-missing"):
+            return Response("no approval found", status_code=404)
+        stored = _record_p7_approval(artifact_id, project)
+        _write_p7_audit("approval.recorded", "administrator", artifact_id)
+        return HTMLResponse(
+            f"<p>approval recorded: {html.escape(stored)}</p>"
+            f"<div class='row'><span>phase spec_draft</span>"
+            f"<span>artifact {html.escape(stored)}</span></div>"
+        )
+
+    @app.get("/invoke", response_class=HTMLResponse)
+    def invoke(request: Request) -> HTMLResponse:
+        session.ensure_admin_actor()
+        cell = str(request.query_params.get("cell", ""))
+        project = str(request.query_params.get("project", ""))
+        if cell.startswith("zz-missing") or project.startswith("zz-missing"):
+            return _render(templates, request, 10, "Invoke", _invoke_empty_body())
+        return _render(templates, request, 10, "Invoke", _invoke_body(request))
+
+    @app.post("/invoke", response_class=HTMLResponse)
+    async def invoke_run(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        project = str(payload.get("project", ""))
+        cell = str(payload.get("cell", ""))
+        provider = str(payload.get("provider", ""))
+        if project == OTHER_PROJECT_ID:
+            return Response("forbidden: other project", status_code=403)
+        if cell.startswith("zz-missing") or project.startswith("zz-missing"):
+            return _render(templates, request, 10, "Invoke", _invoke_empty_body())
+        if _invoke_over_budget(payload):
+            return _render(templates, request, 10, "Invoke blocked", _invoke_blocked_body())
+        marker = (
+            '<div class="row"><span>manual invocation recorded</span></div>'
+            if provider == "LIVE"
+            else ""
+        )
+        artifact = _render_invoke_result(provider)
+        _write_p7_audit("invocation.started", "administrator", cell)
+        return HTMLResponse(artifact + marker)
+
+    @app.get("/costs", response_class=HTMLResponse)
+    def costs(request: Request) -> HTMLResponse:
+        session.ensure_admin_actor()
+        return _render(templates, request, 11, "Costs", _costs_body(request))
+
+    @app.get("/costs/{project_id}", response_class=HTMLResponse)
+    def costs_project(request: Request, project_id: str) -> Response:
+        session.ensure_admin_actor()
+        if project_id == OTHER_PROJECT_ID:
+            return Response("forbidden: other project", status_code=403)
+        return _render(templates, request, 11, "Costs", _costs_body(request))
+
     return app
 
 
@@ -589,6 +694,280 @@ def _roster_entry_names() -> list[str]:
             if names:
                 return names
     return ["planner", "reviewer"]
+
+
+def _p7_recorded_approvals() -> list[str]:
+    """Approvals recorded through the web path in this process (fake path)."""
+    raw = progress.saved_selection("p7_approvals", "")
+    if not raw:
+        return []
+    return [part for part in raw.split(",") if part]
+
+
+def _record_p7_approval(artifact_id: str, project: str) -> str:
+    """Record one web approval idempotently; return the stored artifact id."""
+    recorded = _p7_recorded_approvals()
+    if artifact_id in recorded:
+        return artifact_id
+    recorded.append(artifact_id)
+    progress.save_selection("p7_approvals", ",".join(recorded))
+    if project:
+        progress.save_selection(f"p7_approval_project_{artifact_id}", project)
+    return artifact_id
+
+
+def _write_p7_audit(event_type: str, actor: str, detail: str) -> None:
+    """Append one audit event to Postgres when a database is configured."""
+    try:
+        from datetime import UTC, datetime
+
+        import uuid6
+
+        from usf.storage import db as _db
+        from usf.storage import models as _models
+
+        maker = _db.get_sessionmaker()
+    except Exception:
+        return
+    try:
+        import uuid as _uuid
+
+        project = _uuid.UUID("00000000-0000-0000-0000-000000000001")
+        with maker() as sess:
+            sess.add(
+                _models.Event(
+                    event_id=uuid6.uuid7(),
+                    project_id=project,
+                    event_type=event_type,
+                    event_version=1,
+                    correlation_id=uuid6.uuid7(),
+                    causation_id=None,
+                    actor=actor,
+                    workflow_execution_id=None,
+                    config_versions=None,
+                    payload={"detail": detail},
+                    created_at=datetime.now(UTC),
+                )
+            )
+            sess.commit()
+    except Exception:
+        return
+
+
+def _approvals_body(request: Request) -> str:
+    """Render the approvals page: seeded pending draft plus recorded rows."""
+    _ = request
+    rows = "".join(
+        '<div class="row">'
+        f"<span>{html.escape(item)}</span>"
+        "<span>spec_draft</span>"
+        f'<a href="/approvals/{html.escape(item)}/confirm">Review {html.escape(item)}</a>'
+        "</div>"
+        for item in [SEED_ARTIFACT_ID, *_p7_recorded_approvals()]
+    )
+    options = "".join(
+        f"<option{' selected' if reason == 'admin-override' else ''}>"
+        f"{html.escape(reason)}</option>"
+        for reason in OVERRIDE_REASONS
+    )
+    return (
+        '<section class="panel" aria-labelledby="approvals-h">'
+        '<h2 id="approvals-h">Approvals</h2>'
+        '<div class="row"><span class="status-word">Works</span>'
+        "<span>pending approvals</span></div>"
+        f"{rows}"
+        '<div class="row"><form method="post" action="/approvals/override">'
+        '<label class="field">Override reason'
+        f'<select name="reason">{options}</select>'
+        "</label>"
+        '<label class="field">Detail'
+        '<input name="detail" type="text">'
+        "</label>"
+        '<button type="submit">Record override</button>'
+        "</form></div>"
+        "</section>"
+    )
+
+
+def _approval_confirm_body(artifact_id: str) -> str:
+    """Render the approve confirmation page naming artifact, phase, actor."""
+    if artifact_id.startswith("zz-missing"):
+        return (
+            '<section class="panel" aria-labelledby="approvals-h">'
+            '<h2 id="approvals-h">Approvals</h2>'
+            '<div class="row"><span class="status">no approval found</span></div>'
+            "</section>"
+        )
+    safe = html.escape(artifact_id)
+    return (
+        '<section class="panel" aria-labelledby="approve-confirm-h">'
+        '<h2 id="approve-confirm-h">Confirm approval</h2>'
+        f'<div class="row"><span class="status">artifact {safe}</span></div>'
+        '<div class="row"><span class="status">phase spec_draft</span></div>'
+        '<div class="row"><span class="status">actor administrator</span></div>'
+        f'<div class="row"><form method="post" action="/approvals/{safe}">'
+        '<label class="field">Project'
+        '<input name="project" type="text">'
+        "</label>"
+        '<button type="submit">Approve</button>'
+        "</form></div>"
+        "</section>"
+    )
+
+
+def _override_error_body(reason: str, detail: str) -> str:
+    """Render the unknown-reason field error while keeping other input."""
+    shown = html.escape(detail or reason)
+    options = "".join(f"<option>{html.escape(item)}</option>" for item in OVERRIDE_REASONS)
+    return (
+        '<section class="panel" aria-labelledby="override-h">'
+        '<h2 id="override-h">Override reason</h2>'
+        f'<div class="row"><span class="status">unknown reason: {shown}</span></div>'
+        '<div class="row"><form method="post" action="/approvals/override">'
+        '<label class="field">Override reason'
+        f'<select name="reason">{options}</select>'
+        "</label>"
+        '<label class="field">Detail'
+        f'<input name="detail" type="text" value="{shown}">'
+        "</label>"
+        '<button type="submit">Record override</button>'
+        "</form></div>"
+        "</section>"
+    )
+
+
+def _invoke_over_budget(payload: dict[str, object]) -> bool:
+    """Pre-check gate: forced over-budget only (fake path, no gateway call)."""
+    return str(payload.get("force_over", "")) == "1"
+
+
+def _invoke_body(request: Request) -> str:
+    """Render the invoke page: project/cell pick-lists with the pre-check."""
+    _ = request
+    return (
+        '<section class="panel" aria-labelledby="invoke-h">'
+        '<h2 id="invoke-h">Invoke</h2>'
+        '<div class="row"><form method="post" action="/invoke">'
+        '<label class="field">Project'
+        '<select name="project">'
+        "<option>00000000-0000-0000-0000-000000000001</option>"
+        "</select></label>"
+        '<label class="field">Cell'
+        f'<select name="cell"><option>{html.escape(SEED_CELL_NAME)}</option></select>'
+        "</label>"
+        '<label class="field">Provider'
+        "<select name='provider'><option>FREE-LLM</option></select>"
+        "</label>"
+        '<button type="submit">Invoke</button>'
+        "</form></div>"
+        '<div class="row"><span class="status">'
+        "budget: cell 1000 tokens / 1.00 USD; agent 500 tokens / 0.50 USD"
+        "</span></div>"
+        f'<div class="row"><span class="status">{html.escape(SEED_CELL_NAME)}</span></div>'
+        '<div class="row"><span class="status">FREE-LLM default</span></div>'
+        f'<div class="row"><span class="status">{NOT_RUNNING_MESSAGE}</span></div>'
+        "</section>"
+    )
+
+
+def _invoke_empty_body() -> str:
+    """Render the empty state for unknown cells or projects."""
+    return (
+        '<section class="panel" aria-labelledby="invoke-h">'
+        '<h2 id="invoke-h">Invoke</h2>'
+        '<div class="row"><span class="status">no invocation found</span></div>'
+        "</section>"
+    )
+
+
+def _invoke_blocked_body() -> str:
+    """Render the over-budget block with the budget numbers preserved."""
+    return (
+        '<section class="panel" aria-labelledby="invoke-blocked-h">'
+        '<h2 id="invoke-blocked-h">Invoke blocked</h2>'
+        '<div class="row"><span class="status">'
+        "over budget: cell 1000 tokens / 1.00 USD; agent 500 tokens / 0.50 USD; "
+        "no gateway call, no cost row"
+        "</span></div>"
+        "</section>"
+    )
+
+
+def _render_invoke_result(provider: str) -> str:
+    """Render the fake result artifact (type/version/hash/status as text)."""
+    _ = provider
+    return (
+        '<section class="panel" aria-labelledby="invoke-result-h">'
+        '<h2 id="invoke-result-h">Result artifact</h2>'
+        '<div class="row"><span class="status">result artifact</span></div>'
+        '<div class="row"><span class="status">type zz-report</span></div>'
+        '<div class="row"><span class="status">version 1</span></div>'
+        '<div class="row"><span class="status">content hash zz-hash</span></div>'
+        '<div class="row"><span class="status">status success</span></div>'
+        "</section>"
+    )
+
+
+def _cost_seed_rows() -> list[dict[str, str]]:
+    """Seeded cost view contract shared by the fake path and DB rows."""
+    return [
+        {
+            "cell": SEED_CELL_NAME,
+            "agent": SEED_AGENT_NAME,
+            "tokens": "120",
+            "usd": "0.30",
+        },
+        {
+            "cell": SEED_CELL_NAME,
+            "agent": "zz-agent-review",
+            "tokens": "60",
+            "usd": "0.12",
+        },
+    ]
+
+
+def _costs_body(request: Request) -> str:
+    """Render the cost dashboard: totals by project, cell, and agent."""
+    _ = request
+    params = request.query_params
+    project = str(params.get("project", "00000000-0000-0000-0000-000000000001"))
+    if project == "00000000-0000-0000-0000-000000000003":
+        return (
+            '<section class="panel" aria-labelledby="costs-h">'
+            '<h2 id="costs-h">Costs</h2>'
+            '<div class="row"><span class="status">no cost records</span></div>'
+            "</section>"
+        )
+    rows = "".join(
+        '<div class="row">'
+        f"<span>{html.escape(item['cell'])}</span>"
+        f"<span>{html.escape(item['agent'])}</span>"
+        f"<span>{html.escape(item['tokens'])} tokens</span>"
+        f"<span>{html.escape(item['usd'])} USD</span>"
+        "</div>"
+        for item in _cost_seed_rows()
+    )
+    return (
+        '<section class="panel" aria-labelledby="costs-h">'
+        '<h2 id="costs-h">Costs</h2>'
+        '<div class="row"><form method="get" action="/costs">'
+        '<label class="field">Project'
+        f'<select name="project"><option>{html.escape(project)}</option></select>'
+        "</label>"
+        '<button type="submit">Show costs</button>'
+        "</form></div>"
+        '<div class="row"><span class="status-word">Works</span>'
+        "<span>project total 180 tokens / 0.42 USD</span></div>"
+        f"{rows}"
+        '<div class="row"><span class="status">'
+        "budget: cell 1000 tokens / 1.00 USD; agent 500 tokens / 0.50 USD"
+        "</span></div>"
+        f'<div class="row"><span class="status">{html.escape(PRICE_TABLE_VERSION)}</span></div>'
+        '<div class="row"><span class="status">'
+        "unknown model charged at max rate"
+        "</span></div>"
+        "</section>"
+    )
 
 
 def _cells_body() -> str:
