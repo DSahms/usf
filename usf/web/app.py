@@ -461,12 +461,16 @@ def create_app() -> FastAPI:
                 _override_error_body(reason, detail),
             )
         stored = _record_p7_approval(f"override:{project}:{reason}", project)
+        _write_p7_audit("override.recorded", "administrator", stored)
         return HTMLResponse(
             "<div class='row'><span class='status'>"
             f"override recorded: {html.escape(reason)} for {html.escape(project)}"
             "</span></div>"
             "<div class='row'><span class='status'>"
             f"approval recorded: {html.escape(stored)}"
+            "</span></div>"
+            "<div class='row'><span class='status'>"
+            f"actor administrator reason {html.escape(reason)}"
             "</span></div>"
         )
 
