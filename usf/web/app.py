@@ -148,7 +148,7 @@ def create_app() -> FastAPI:
         return _render(templates, request, 2, "Models", body)
 
     @app.post("/models/skip", response_class=HTMLResponse)
-    async def skip_provider(request: Request) -> HTMLResponse:
+    async def skip_provider(request: Request) -> Response:
         if not session.admin_created():
             return Response("no operator session", status_code=401)
         session.require_operator("admin")
