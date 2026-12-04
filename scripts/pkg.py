@@ -109,17 +109,32 @@ _LEAK_PATTERNS = ("freellmapi-", "fllm-")
 _LEAK_EXCLUDE_PREFIXES = ("docs/", "reports/")
 
 
-def leak_hits(root: Path) -> list[str]:
-    """Key-pattern matches outside excluded doc/report paths (stdlib only)."""
+def leak_hits(root: Path, base: str, head: str = "HEAD") -> list[str]:
+    """Added-line key-pattern matches in the package diff only (stdlib only).
+
+    Scans ``git diff base..head`` added lines for the banned patterns;
+    context and removed lines are ignored. Paths under the docs/ and
+    reports/ exclusions never count. A branch is clean when no added line
+    in the diff contains the banned patterns.
+    """
+    r = _run(root, "git", "diff", "-U0", base + ".." + head, "--")
     hits: list[str] = []
-    r = _run(root, "git", "grep", "-l", "-e", _LEAK_PATTERNS[0], "-e", _LEAK_PATTERNS[1], "--", ".")
-    for line in r.stdout.splitlines():
-        path = line.strip()
-        if not path:
+    current: str | None = None
+    for raw in r.stdout.splitlines():
+        if raw.startswith("+++ b/"):
+            current = raw[len("+++ b/") :].strip()
             continue
-        if any(path == prefix or _with_slash(path, prefix) for prefix in _LEAK_EXCLUDE_PREFIXES):
+        if current is None or not raw.startswith("+") or raw.startswith("+++"):
             continue
-        hits.append(path)
+        added = raw[1:]
+        if _LEAK_PATTERNS[0] not in added and _LEAK_PATTERNS[1] not in added:
+            continue
+        if any(
+            current == prefix or _with_slash(current, prefix) for prefix in _LEAK_EXCLUDE_PREFIXES
+        ):
+            continue
+        if current not in hits:
+            hits.append(current)
     return hits
 
 
@@ -248,7 +263,7 @@ def cmd_closeout(args: argparse.Namespace) -> int:
     def check(name: str, ok: bool, detail: str = "") -> None:
         results.append((name, ok, detail))
 
-    leak = leak_hits(root)
+    leak = leak_hits(root, base)
     check("leak-screen", not leak, ",".join(leak) or "clean")
 
     for gate in manifest["gates"]:

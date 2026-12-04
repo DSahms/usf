@@ -183,10 +183,14 @@ if ((& git rev-parse --abbrev-ref HEAD).Trim() -ne 'main') { throw 'approve t8 d
 if (-not (& git tag --list 'v9.99-t8')) { throw 'tag t8 missing' }
 Write-Host 'T8 APPROVE FROM MAIN: PASS'
 
-# T10: closeout leak-screen runs git grep with docs//reports exclusions.
+# T10: closeout leak-screen scans added diff lines only (docs//reports excluded).
 Pkg @('prepare', 't10') | Out-Null
 Set-Location $clone
 & git checkout -q pkg/t10
+# Seed banned patterns at the base so only ADDED lines can count (approver files).
+Set-Content -Path (Join-Path $clone 'notes-seed.txt') -Value 'seed freellmapi-zz and fllm-zz' -Encoding UTF8
+& git add -A; & git commit -qm 'seed approver-like patterns at base'
+& git tag -f v0.1 | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $clone 'usf\telemetry') -Force | Out-Null
 Set-Content -Path (Join-Path $clone 'usf\telemetry\ok.txt') -Value 'x' -Encoding UTF8
 New-Item -ItemType Directory -Path (Join-Path $clone 'docs') -Force | Out-Null

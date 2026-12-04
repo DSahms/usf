@@ -107,20 +107,29 @@ def test_prepare_refuses_dirty_tree(env: tuple[Path, Path]) -> None:
     assert "dirty" in r.stderr
 
 
-def test_leak_hits_excludes_docs_and_reports(env: tuple[Path, Path]) -> None:
+def test_leak_hits_scans_added_lines_only(env: tuple[Path, Path]) -> None:
     import importlib.util
 
     root, _dispatch = env
+    # Pre-existing whole-tree content (approver files) must NOT count:
+    # leak_hits scans added diff lines only, so seed the patterns at the
+    # base tag, then add one doc quote and one live line on a new commit.
+    _write(root, "scripts/pkg.py", "check freellmapi- and fllm- patterns\n")
     _write(root, "docs/PROMPT_RULES.md", "run git grep -l -e freellmapi- -e fllm-\n")
+    _write(root, "notes/old.txt", "pre-existing freellmapi-zz at base\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "leak fixtures at base")
+    _git(root, "tag", "-f", "v0.0")
+    _write(root, "docs/PROMPT_RULES.md", "run git grep -l -e freellmapi- -e fllm-\nmore docs\n")
     _write(root, "reports/demo.md", "note about fllm- patterns\n")
     _write(root, "notes/leak.txt", "live key freellmapi-zz\n")
     _git(root, "add", "-A")
-    _git(root, "commit", "-qm", "leak fixtures")
+    _git(root, "commit", "-qm", "added lines")
     spec = importlib.util.spec_from_file_location("pkgmod", SCRIPT)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    hits = mod.leak_hits(root)
+    hits = mod.leak_hits(root, "v0.0")
     assert hits == ["notes/leak.txt"], hits
 
 
