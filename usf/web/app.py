@@ -118,25 +118,12 @@ async def _payload(request: Request) -> dict[str, object]:
     return {str(key): value for key, value in form.items()}
 
 
-def _hydrate_saved_providers() -> None:
-    """Re-apply wizard-added providers persisted as non-secret selections."""
-    try:
-        raw = progress.saved_selection("extra_providers", "")
-        data = json.loads(raw) if raw else {}
-    except ValueError:
-        return
-    if isinstance(data, dict):
-        saved = {str(k): str(v) for k, v in data.items()}
-        providers_mod.restore_extra_providers(saved)
-
-
 def create_app() -> FastAPI:
     """Build the slice 4.x administration application."""
     app = FastAPI(title="USF Administration", docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(LoopbackOnlyMiddleware)
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-    _hydrate_saved_providers()
 
     @app.get("/health")
     def health() -> JSONResponse:
@@ -275,15 +262,6 @@ def create_app() -> FastAPI:
         if not name or not base_url:
             return Response("missing name or base_url", status_code=400)
         providers_mod.registry.add(name, base_url)
-        raw = progress.saved_selection("extra_providers", "")
-        try:
-            saved = json.loads(raw) if raw else {}
-        except ValueError:
-            saved = {}
-        if not isinstance(saved, dict):
-            saved = {}
-        saved[name] = base_url
-        progress.save_selection("extra_providers", json.dumps(saved))
         return HTMLResponse(f"<p>provider added: {html.escape(name)}</p>", status_code=201)
 
     @app.post("/keys/base-url")

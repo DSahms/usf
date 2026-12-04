@@ -93,20 +93,6 @@ class _Registry:
         return self.get(name)
 
 
-def restore_extra_providers(saved: dict[str, str]) -> None:
-    """Re-apply persisted wizard provider additions (idempotent)."""
-    for name, base_url in saved.items():
-        if not name or not base_url:
-            continue
-        try:
-            if name in registry._by_name or name in registry._extra:
-                registry.set_base_url(name, base_url)
-            else:
-                registry.add(name, base_url)
-        except KeyError:
-            continue
-
-
 registry = _Registry(_PROVIDERS, _DEFAULT)
 
 

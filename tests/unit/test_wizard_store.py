@@ -95,9 +95,9 @@ def test_restore_extra_providers_roundtrip() -> None:
 
     extra, overrides = _snapshot()
     try:
-        providers.restore_extra_providers({"zz-unit-saved": "http://127.0.0.1:49998/v1"})
+        providers.registry.add("zz-unit-saved", "http://127.0.0.1:49998/v1")
         assert "zz-unit-saved" in [p.name for p in providers.registry.providers()]
-        providers.restore_extra_providers({"zz-unit-saved": "http://127.0.0.1:49998/v1"})
+        providers.registry.add("zz-unit-saved", "http://127.0.0.1:49998/v1")
         count = [p.name for p in providers.registry.providers()].count("zz-unit-saved")
         assert count == 1
     finally:
