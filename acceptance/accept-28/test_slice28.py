@@ -141,8 +141,15 @@ def base() -> str:
 
 @pytest.fixture(scope="module")
 def live_page(page: Page, base: str) -> Page:
-    page.goto(base + "/")
-    return page
+    from usf.web import providers as providers_mod
+
+    real = providers_mod.probe
+    providers_mod.probe = (lambda name: [f"zz-live-{name}"])  # type: ignore[assignment]
+    try:
+        page.goto(base + "/")
+        yield page
+    finally:
+        providers_mod.probe = real
 
 
 def test_7_not_running_message_no_start(live_page: Page, base: str) -> None:

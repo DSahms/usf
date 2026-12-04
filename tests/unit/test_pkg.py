@@ -87,7 +87,6 @@ def _pkg(
     import os
 
     run_env = dict(os.environ)
-    run_env.pop("USF_APPROVE_DIALOG", None)
     if extra_env:
         run_env.update(extra_env)
     return subprocess.run(
@@ -281,24 +280,19 @@ def _approve_setup(root: Path, dispatch: Path, tmp_path: Path) -> None:
     _git(root, "checkout", "-q", "main")
 
 
-def test_approve_dialog_skipped_by_default(
-    env: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_approve_writes_result_file_no_dialog_no_clipboard(
+    env: tuple[Path, Path], tmp_path: Path
 ) -> None:
+    # Approve writes APPROVE_RESULT only: no message box, no clipboard,
+    # no USF_APPROVE_DIALOG variable anywhere in the path.
     root, dispatch = env
     _approve_setup(root, dispatch, tmp_path)
-    monkeypatch.delenv("USF_APPROVE_DIALOG", raising=False)
     r = _pkg(root, dispatch, "approve", "demo")
     assert r.returncode == 0, r.stderr
     assert (dispatch / "APPROVE_RESULT_demo.txt").exists()
-
-
-def test_approve_dialog_opt_in_does_not_block_headless(
-    env: tuple[Path, Path], tmp_path: Path
-) -> None:
-    # The staged APPROVE launcher sets USF_APPROVE_DIALOG=1; the dialog
-    # itself must never fail a headless run (ctypes guarded, try/except).
-    root, dispatch = env
-    _approve_setup(root, dispatch, tmp_path)
-    r = _pkg(root, dispatch, "approve", "demo", extra_env={"USF_APPROVE_DIALOG": "1"})
-    assert r.returncode == 0, r.stderr
-    assert (dispatch / "APPROVE_RESULT_demo.txt").exists()
+    src = SCRIPT.read_text(encoding="utf-8")
+    assert "MessageBoxW" not in src
+    assert "SetClipboardData" not in src
+    assert "OpenClipboard" not in src
+    assert "os.environ.get(\"USF_APPROVE_DIALOG\"" not in src
+    assert "USF_APPROVE_DIALOG', \"\")" not in src

@@ -50,10 +50,14 @@ Task-specific text overrides this file on conflict.
 - Then `pkg.py prepare pN`; confirm DISPATCH_pN.md exists.
 - The staged APPROVE launcher checks out `pkg/<id>` itself before
   `pkg.py approve`, so approve works from any branch (selftest T8 proves it).
-- Approve dialog is opt-in: pkg.py approve shows the Windows message box
-  only when `USF_APPROVE_DIALOG=1` (set by scripts/pkg-approve.ps1, the
-  staged APPROVE launcher). Self-test, unit tests and direct approve runs
-  never set it (selftest T9 + unit tests prove it).
+- Approve writes the result file only (`APPROVE_RESULT_<id>.txt`); there is
+  no completion dialog, no clipboard write, and no `USF_APPROVE_DIALOG`
+  variable. Approve runs headless (selftest T9 + unit tests prove it).
+- Prep and fix agents NEVER merge a `pkg/<id>` branch into main and NEVER
+  tag a close tag: only approve merges and tags. Prep merges the prep
+  branch, tags the BASE tag, and prepares the builder branch; fix agents
+  only rebase the builder branch onto new main and move the manifest
+  `base_tag` forward.
 
 ## Lessons (P2/P3/P4, apply every package)
 1. Frozen tests must be Windows-safe (no `read_text()` on directories, no

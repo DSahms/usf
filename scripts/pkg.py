@@ -21,10 +21,9 @@ Approver files (never builder changes): the package manifest itself
 paths in the diff, so the manifest may name a base tag that only comes
 into existence when the prep merge lands, with no re-tag loop.
 
-The approve completion dialog (Windows message box) appears only when
-the USF_APPROVE_DIALOG environment variable is "1". The staged
-APPROVE_<id>.cmd launcher sets it; the self-test and unit tests never
-set it, so no dialog pops up from automation.
+The approve result is written to the result file only
+(APPROVE_RESULT_<id>.txt); there is no completion dialog, no clipboard
+write, and no USF_APPROVE_DIALOG variable. Approve works headless.
 
 Optional overrides (flags only, defaults run the real workflow):
   --root PATH        repo root (default: this script's parent parent).
@@ -36,7 +35,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -402,20 +400,6 @@ def cmd_closeout(args: argparse.Namespace) -> int:
         with open(reject_path, "w", encoding="utf-8", newline="") as fh:
             fh.write(reject_body)
         (dispatch / ("APPROVE_" + pkg_id + ".cmd")).unlink(missing_ok=True)
-    try:
-        import ctypes
-
-        ctypes.windll.user32.OpenClipboard(0)
-        ctypes.windll.user32.EmptyClipboard()
-        data = summary.encode("utf-16-le")
-        h = ctypes.windll.kernel32.GlobalAlloc(0x2002, len(data) + 2)
-        buf = ctypes.windll.kernel32.GlobalLock(h)
-        ctypes.memmove(buf, data, len(data))
-        ctypes.windll.kernel32.GlobalUnlock(h)
-        ctypes.windll.user32.SetClipboardData(13, h)
-        ctypes.windll.user32.CloseClipboard()
-    except Exception:
-        pass
     print(summary)
     return 0 if overall else 1
 
@@ -495,16 +479,6 @@ def cmd_approve(args: argparse.Namespace) -> int:
     with open(res_path, "w", encoding="utf-8", newline="") as fh:
         fh.write(result + "\n")
     _write_state(dispatch, pkg_id, STATE_APPROVED, head)
-    show_dialog = os.environ.get("USF_APPROVE_DIALOG", "") == "1"
-    if show_dialog:
-        try:
-            import ctypes
-
-            ctypes.windll.user32.MessageBoxW(
-                0, result, "Approve", 0x00000000 | 0x00001000 | 0x00040000
-            )
-        except Exception:
-            pass
     print(result)
     return 0 if head == ls else 1
 
