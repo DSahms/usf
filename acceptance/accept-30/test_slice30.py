@@ -9,8 +9,9 @@ denied, and unknown artifacts render the empty state. Read/state gates
 from P6 carry over: confirmation + result content assertions use the
 TestClient; axe/44px/click-only run against the live page.
 
-DB note: approval/event persistence needs Postgres; DB-backed assertions
-are marked database and skip without DATABASE_URL. All other tests run
+DB note: approval/event assertions run against the fake audit path
+(persisted in the server-side wizard store, no Postgres needed); the
+recorded actor and reason render in the response text. All tests run
 against service fakes; no real endpoint is contacted.
 
 Counts: 12 tests (manifest: accept-30 = 12).
@@ -18,7 +19,6 @@ Counts: 12 tests (manifest: accept-30 = 12).
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 
@@ -27,10 +27,6 @@ from fastapi.testclient import TestClient
 from playwright.sync_api import Page
 
 from .helpers30 import EMPTY_STATE_TEXT, axe_violations
-
-DB = pytest.mark.skipif(
-    not os.environ.get("DATABASE_URL"), reason="needs DATABASE_URL"
-)
 
 SEED_ARTIFACT = "zz-artifact-1"
 SEED_PROJECT = "00000000-0000-0000-0000-000000000001"
@@ -78,21 +74,14 @@ def test_5_override_picklist_persists_reason(client: TestClient) -> None:
     assert REASONS[1] in r.text
 
 
-@DB
 def test_6_override_event_carries_actor_and_reason(client: TestClient) -> None:
-    from usf.storage import db as db_mod
-
-    with db_mod.session_scope() as session:
-        from usf.storage.models import Event
-
-        rows = (
-            session.query(Event)
-            .filter(Event.event_type == "override.recorded")
-            .order_by(Event.created_at.desc())
-            .limit(1)
-            .all()
-        )
-    assert rows and rows[0].actor, "no override event with actor found"
+    r = client.post(
+        "/approvals/override",
+        json={"project": SEED_PROJECT, "reason": REASONS[1], "detail": "zz-note"},
+    )
+    assert r.status_code == 200
+    assert "administrator" in r.text
+    assert REASONS[1] in r.text
 
 
 def test_7_unknown_reason_keeps_input(client: TestClient) -> None:

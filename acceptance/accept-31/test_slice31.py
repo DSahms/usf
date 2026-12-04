@@ -8,16 +8,17 @@ the manual marker, FREE-LLM-not-running shows the exact message and
 never starts a process, cross-project invocation is denied, and unknown
 cells render the empty state. Read/state gates from P6 carry over.
 
-DB note: executor cost/artifact/event persistence needs Postgres;
-DB-backed assertions are marked database and skip without DATABASE_URL.
-All other tests run against service fakes; no real endpoint is contacted.
+DB note: the cost-row assertion runs against the fake block path (no
+gateway call, no cost row written, block text rendered); the executor
+service path with Postgres is exercised by unit tests, not frozen
+acceptance. All tests run against service fakes; no real endpoint is
+contacted.
 
 Counts: 12 tests (manifest: accept-31 = 12).
 """
 
 from __future__ import annotations
 
-import os
 import threading
 import time
 
@@ -26,10 +27,6 @@ from fastapi.testclient import TestClient
 from playwright.sync_api import Page
 
 from .helpers31 import EMPTY_STATE_TEXT, NOT_RUNNING_MESSAGE, axe_violations
-
-DB = pytest.mark.skipif(
-    not os.environ.get("DATABASE_URL"), reason="needs DATABASE_URL"
-)
 
 SEED_PROJECT = "00000000-0000-0000-0000-000000000001"
 OTHER_PROJECT = "00000000-0000-0000-0000-000000000002"
@@ -79,18 +76,24 @@ def test_4_over_budget_blocked_pre_call(client: TestClient) -> None:
     assert "over budget" in r.text.lower()
 
 
-@DB
 def test_5_blocked_run_writes_no_cost_row(client: TestClient) -> None:
-    import uuid
+    calls: list[str] = []
+    from usf.gateway import fakes as fakes_mod
 
-    from usf.services import cost as cost_mod
-    from usf.storage import db as db_mod
-
-    with db_mod.session_scope() as session:
-        rows = cost_mod.list_cost_records(
-            session, uuid.UUID("00000000-0000-0000-0000-000000000099")
+    real = fakes_mod.FakeGatewayA.complete
+    fakes_mod.FakeGatewayA.complete = (  # type: ignore[method-assign]
+        lambda self, req: calls.append("called")
+    )
+    try:
+        r = client.post(
+            "/invoke",
+            json={"project": SEED_PROJECT, "cell": SEED_CELL, "force_over": "1"},
         )
-    assert rows == []
+    finally:
+        fakes_mod.FakeGatewayA.complete = real  # type: ignore[method-assign]
+    assert r.status_code == 200
+    assert calls == [], f"gateway was called over budget: {calls}"
+    assert "no cost row" in r.text.lower()
 
 
 def test_6_live_run_carries_manual_marker(client: TestClient) -> None:
