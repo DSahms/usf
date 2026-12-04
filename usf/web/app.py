@@ -141,7 +141,8 @@ def create_app() -> FastAPI:
             '<div class="row"><span class="status">'
             f"Models ready: {provider} selected"
             "</span></div>"
-            f'<div class="row"><span class="status">Skipped: {html.escape(skipped) if skipped else "none"}</span></div>'
+            f'<div class="row"><span class="status">Skipped: '
+            f"{html.escape(skipped) if skipped else 'none'}</span></div>"
             "</section>"
         )
         return _render(templates, request, 2, "Models", body)

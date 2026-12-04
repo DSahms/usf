@@ -29,9 +29,7 @@ class LiteLLMGateway:
         self._completion_fn = completion_fn
         self._api_key_resolver = api_key_resolver
 
-    def complete(
-        self, request: GatewayRequest, base_url: str | None = None
-    ) -> GatewayResponse:
+    def complete(self, request: GatewayRequest, base_url: str | None = None) -> GatewayResponse:
         fn = self._completion_fn
         if fn is None:
             if os.environ.get("USF_LIVE_SMOKE") != "1":

@@ -7,6 +7,7 @@ Server-side files only; never the database for secrets.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -83,7 +84,5 @@ def pin_hash_record() -> str | None:
 
 def reset_session_state() -> None:
     for path in (PIN_FILE, ACTOR_FILE):
-        try:
+        with contextlib.suppress(OSError):
             path.unlink()
-        except OSError:
-            pass
