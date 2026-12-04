@@ -75,6 +75,12 @@ Task-specific text overrides this file on conflict.
    passes on an inert button (no handler, no POST, no validation path) is
    deleted and replaced with a real error-path test (C4 resolution); the
    amendment file lists every amendment under the amendment ruling.
+6. P7 addition (Ruling 56): frozen suites run DB-free at closeout. No
+   `skipif`/`skip`/`xfail` in frozen `accept-*/test_slice*.py` - rewrite
+   DB-gated assertions against the fake path (response text, gateway spy,
+   seeded view) or record a held-out/manual exception in the amendment
+   file. Prep must run `tripwires skip-ban` over `acceptance/` and must run
+   all frozen suites it adds with `DATABASE_URL` unset before freezing.
 
 ## Result files
 - First line is `VERDICT: GREEN` or `VERDICT: STOPPED`.

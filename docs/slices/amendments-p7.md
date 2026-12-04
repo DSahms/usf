@@ -21,10 +21,12 @@ as extended by the user for P5/P6 prep-to-prep fixes that do not weaken tests.
   accept-26 (12), accept-27 (10), accept-29 (12) untouched.
 
 ## P7 closeout amendment (accept-30/31/32 DB-gated tests run DB-free)
-- Date: 2026-12-05. Authority: user-directed fix-p7 closeout plan
-  (extends the Ruling 50/53 frozen-test amendment authority to the P7
-  frozen suites; no test weakened - each rewritten assertion still fails
-  on pre-P7 code, proven by stash/compare against main).
+- Date: 2026-12-05. Authority: user-directed fix-p7 closeout plan,
+  recorded as Ruling 56 (extends the Ruling 50/53 frozen-test amendment
+  authority to the P7 frozen suites; no test weakened - each rewritten
+  assertion still fails on pre-P7 code, proven by stash/compare:
+  the 3 rewritten tests plus the untouched P7 tests FAIL on main 404
+  because the builder routes do not exist there, and PASS on pkg/p7).
 - accept-30 `test_6_override_event_carries_actor_and_reason`: was
   `@DB`-gated direct Postgres `Event` query. Now POSTs
   `/approvals/override` and asserts the response renders both
