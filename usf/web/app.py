@@ -55,9 +55,7 @@ class LoopbackOnlyMiddleware(BaseHTTPMiddleware):
 
 
 def _steps(current: int) -> list[dict[str, object]]:
-    steps = [
-        {"n": i + 1, "name": name, "path": STEP_PATHS[i]} for i, name in enumerate(STEP_NAMES)
-    ]
+    steps = [{"n": i + 1, "name": name, "path": STEP_PATHS[i]} for i, name in enumerate(STEP_NAMES)]
     rail_start = len(steps) + 1
     steps.extend(
         {"n": rail_start + i, "name": READ_NAMES[i], "path": READ_PATHS[i]}
@@ -490,9 +488,7 @@ def _probe_rows() -> str:
             )
         elif provider.name == "FREE-LLM":
             parts.append(
-                "<div class='row'><span class='status'>"
-                f"{NOT_RUNNING_MESSAGE}"
-                "</span></div>"
+                "<div class='row'><span class='status'>" f"{NOT_RUNNING_MESSAGE}" "</span></div>"
             )
         else:
             parts.append(
