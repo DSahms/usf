@@ -134,3 +134,4 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 45: Frozen test defect fixed approver-side: accept-17 test_4 called read_text() on the usf/web directory, raising PermissionError on Windows; replaced with rglob over *.py and *.html asserting the fake category strings appear nowhere. Intent and count unchanged.
 - 2026-12-03: wizard slices 4.0/4.2/4.3/4.4 accepted (G1 8/8, G2 10/10, G3 7/7); package P2 ready for closeout.
 - Ruling 46: Package closeout ignores the package manifest and tail file in the builder diff (approver-owned), and pkg.py approve checks out the package branch first so the staged APPROVE launcher works from any branch. Covers lessons 1 and 4 from P2.
+- 2026-12-04: page-contracts slices 4.5/4.6/4.7/4.8 accepted (G1 10/10, G2 11/11); package P3 ready for closeout.
