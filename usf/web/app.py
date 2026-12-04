@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import ipaddress
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -19,7 +20,9 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
+from usf.services import wizard_store
 from usf.web import progress, session
+from usf.web import providers as providers_mod
 from usf.web.providers import NOT_RUNNING_MESSAGE, registry
 
 HERE = Path(__file__).resolve().parent
@@ -83,11 +86,48 @@ def _provider_select(selected: str) -> str:
     )
 
 
+def _provider_select_plain(selected: str, name: str) -> str:
+    """Provider dropdown without the page-unique id (roster role rows)."""
+    return (
+        '<label class="field">Provider'
+        f'<select class="provider" name="{name}" data-selected="{html.escape(selected)}">'
+        f"{_provider_options(selected)}</select>"
+        "</label>"
+    )
+
+
 def _provider_status(provider: str) -> tuple[str, str]:
     """Return the (css class, status word) for one provider on /check."""
     if provider == "FREE-LLM":
         return ("bad", NOT_RUNNING_MESSAGE)
     return ("bad", "Needs a key")
+
+
+async def _payload(request: Request) -> dict[str, object]:
+    """Read a JSON body, falling back to form fields for HTMX posts."""
+    try:
+        data = await request.json()
+    except Exception:
+        data = None
+    if isinstance(data, dict):
+        return data
+    try:
+        form = await request.form()
+    except Exception:
+        return {}
+    return {str(key): value for key, value in form.items()}
+
+
+def _hydrate_saved_providers() -> None:
+    """Re-apply wizard-added providers persisted as non-secret selections."""
+    try:
+        raw = progress.saved_selection("extra_providers", "")
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return
+    if isinstance(data, dict):
+        saved = {str(k): str(v) for k, v in data.items()}
+        providers_mod.restore_extra_providers(saved)
 
 
 def create_app() -> FastAPI:
@@ -96,6 +136,7 @@ def create_app() -> FastAPI:
     app.add_middleware(LoopbackOnlyMiddleware)
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    _hydrate_saved_providers()
 
     @app.get("/health")
     def health() -> JSONResponse:
@@ -114,6 +155,7 @@ def create_app() -> FastAPI:
     @app.get("/models", response_class=HTMLResponse)
     def models(request: Request) -> HTMLResponse:
         progress.save_step(2)
+        session.ensure_admin_actor()
         selected = progress.saved_selection("models_provider", "FREE-LLM")
         provider = html.escape(selected)
         skipped = progress.saved_selection("skipped_providers", "")
@@ -149,14 +191,9 @@ def create_app() -> FastAPI:
 
     @app.post("/models/skip", response_class=HTMLResponse)
     async def skip_provider(request: Request) -> Response:
-        if not session.admin_created():
-            return Response("no operator session", status_code=401)
-        session.require_operator("admin")
-        try:
-            payload = await request.json()
-        except Exception:
-            payload = {}
-        form_provider = str(payload.get("provider", "")) if isinstance(payload, dict) else ""
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        form_provider = str(payload.get("provider", ""))
         skipped = progress.saved_selection("skipped_providers", "")
         current = [s for s in skipped.split(",") if s]
         if form_provider and form_provider not in current:
@@ -183,49 +220,192 @@ def create_app() -> FastAPI:
     @app.get("/keys", response_class=HTMLResponse)
     def keys(request: Request) -> HTMLResponse:
         progress.save_step(3)
+        session.ensure_admin_actor()
         selected = progress.saved_selection("keys_provider", "FREE-LLM")
-        body = (
-            '<section class="panel" aria-labelledby="keys-h">'
-            '<h2 id="keys-h">Keys</h2>'
+        return _render(templates, request, 3, "Keys", _keys_body(selected))
+
+    @app.post("/database/test", response_class=HTMLResponse)
+    async def database_test(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        store = str(payload.get("store", ""))
+        probe = wizard_store.probe_database(store)
+        if probe.ok:
+            progress.save_selection("database_store", store)
+            ref = str(payload.get("secret_ref", ""))
+            if ref:
+                progress.save_selection("database_secret_ref", ref)
+            progress.save_step(1)
+            return HTMLResponse(
+                '<div class="row">'
+                '<span class="dot" aria-hidden="true"></span>'
+                '<span class="status-word">Works</span>'
+                f"<span>{html.escape(probe.message)}</span>"
+                "</div>"
+            )
+        return Response(
             '<div class="row">'
             '<span class="dot bad" aria-hidden="true"></span>'
-            '<span class="status-word">Needs a key</span>'
-            "<span>provider key</span>"
-            "</div>"
-            f"<div class='row'>{_provider_select(selected)}</div>"
-            '<div class="row">'
-            '<label class="field">Paste key'
-            '<input id="provider-key" type="password" autocomplete="off">'
-            "</label>"
-            '<button id="paste-key" type="button">Paste</button>'
-            '<button id="test-key" type="button">Test</button>'
-            "</div>"
-            '<div class="row"><span class="status">'
-            "Keys ready when pasted: provider key pending"
-            "</span></div>"
-            "</section>"
+            '<span class="status-word">Failure</span>'
+            f"<span>{html.escape(probe.message)}</span>"
+            "</div>",
+            status_code=400,
         )
-        return _render(templates, request, 3, "Keys", body)
+
+    @app.post("/database/secret")
+    async def database_secret(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        ref = str(payload.get("ref", ""))
+        if not ref:
+            return Response("missing secret ref", status_code=400)
+        try:
+            wizard_store.resolve_database_secret(ref)
+        except KeyError:
+            return Response("unknown secret ref", status_code=400)
+        progress.save_selection("database_secret_ref", ref)
+        return Response("secret recorded", status_code=200)
+
+    @app.post("/models/providers", response_class=HTMLResponse)
+    async def add_model_provider(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        name = str(payload.get("name", ""))
+        base_url = str(payload.get("base_url", ""))
+        if not name or not base_url:
+            return Response("missing name or base_url", status_code=400)
+        providers_mod.registry.add(name, base_url)
+        raw = progress.saved_selection("extra_providers", "")
+        try:
+            saved = json.loads(raw) if raw else {}
+        except ValueError:
+            saved = {}
+        if not isinstance(saved, dict):
+            saved = {}
+        saved[name] = base_url
+        progress.save_selection("extra_providers", json.dumps(saved))
+        return HTMLResponse(f"<p>provider added: {html.escape(name)}</p>", status_code=201)
+
+    @app.post("/keys/base-url")
+    async def set_key_base_url(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        provider_name = str(payload.get("provider", ""))
+        base_url = str(payload.get("base_url", ""))
+        if not provider_name or not base_url:
+            return Response("missing provider or base_url", status_code=400)
+        try:
+            providers_mod.registry.set_base_url(provider_name, base_url)
+        except KeyError:
+            return Response("unknown provider", status_code=400)
+        progress.save_selection(f"base_url_{provider_name}", base_url)
+        return Response("base URL saved", status_code=200)
+
+    @app.post("/keys/test", response_class=HTMLResponse)
+    async def test_key(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        provider_name = str(payload.get("provider", ""))
+        if not provider_name:
+            return Response("missing provider", status_code=400)
+        skipped = {s for s in progress.saved_selection("skipped_providers", "").split(",") if s}
+        if provider_name in skipped:
+            return HTMLResponse(f"<p>skipped: {html.escape(provider_name)}</p>")
+        posted_url = str(payload.get("base_url", ""))
+        if posted_url:
+            try:
+                providers_mod.registry.set_base_url(provider_name, posted_url)
+            except KeyError:
+                return Response("unknown provider", status_code=400)
+            progress.save_selection(f"base_url_{provider_name}", posted_url)
+        try:
+            categories = providers_mod.probe(provider_name)
+        except Exception:
+            return Response(f"probe failure: {html.escape(provider_name)}", status_code=400)
+        items = "".join(f"<li>{html.escape(item)}</li>" for item in categories)
+        return HTMLResponse(
+            "<div class='row'><ul>"
+            f"{items}"
+            "</ul></div>"
+            "<div class='row'>"
+            '<span class="dot" aria-hidden="true"></span>'
+            '<span class="status-word">Works</span>'
+            f"<span>Test passed: {html.escape(provider_name)}</span>"
+            "</div>"
+        )
+
+    @app.post("/check/probe", response_class=HTMLResponse)
+    async def check_probe(request: Request) -> Response:
+        session.ensure_admin_actor()
+        skipped = {s for s in progress.saved_selection("skipped_providers", "").split(",") if s}
+        lines = []
+        for provider in providers_mod.registry.providers():
+            if provider.name in skipped:
+                lines.append(
+                    "<div class='row'><span class='status'>"
+                    f"Skipped: {html.escape(provider.name)}"
+                    "</span></div>"
+                )
+                continue
+            try:
+                categories = providers_mod.probe(provider.name)
+            except Exception:
+                categories = []
+            if categories:
+                items = "".join(f"<li>{html.escape(item)}</li>" for item in categories)
+                lines.append(
+                    "<div class='row'>"
+                    f"<span class='status'>{html.escape(provider.name)}</span>"
+                    f"<ul>{items}</ul>"
+                    "</div>"
+                )
+            else:
+                lines.append(
+                    "<div class='row'><span class='status'>"
+                    f"{html.escape(provider.name)}: not running"
+                    "</span></div>"
+                )
+        return HTMLResponse("".join(lines) or "<p>all skipped</p>")
+
+    @app.post("/roster/preset")
+    async def roster_preset(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        preset = str(payload.get("preset", ""))
+        if preset not in ("Balanced", "Max quality", "Budget"):
+            return Response("unknown preset", status_code=400)
+        progress.save_selection("roster_preset", preset)
+        return Response(f"preset saved: {preset}", status_code=200)
+
+    @app.post("/roster/save")
+    async def roster_save(request: Request) -> Response:
+        session.ensure_admin_actor()
+        payload = await _payload(request)
+        entries = payload.get("entries", [])
+        if not isinstance(entries, list) or not entries:
+            return Response("missing entries", status_code=400)
+        progress.save_selection("roster_entries", json.dumps(entries))
+        progress.save_step(4)
+        return Response("roster saved", status_code=201)
+
+    @app.post("/check/finish")
+    async def check_finish(request: Request) -> Response:
+        session.ensure_admin_actor()
+        progress.save_selection("setup_complete", "true")
+        progress.save_step(5)
+        return Response("setup complete", status_code=200)
 
     @app.get("/roster", response_class=HTMLResponse)
     def roster(request: Request) -> HTMLResponse:
         progress.save_step(4)
-        selected = progress.saved_selection("roster_provider", "FREE-LLM")
-        body = (
-            '<section class="panel" aria-labelledby="roster-h">'
-            '<h2 id="roster-h">Roster</h2>'
-            f"<div class='row'>{_provider_select(selected)}</div>"
-            '<div class="row">'
-            '<button id="test-roster" type="button">Test</button>'
-            "</div>"
-            '<div class="row"><span class="status">Roster ready: one entry assigned</span></div>'
-            "</section>"
-        )
-        return _render(templates, request, 4, "Roster", body)
+        session.ensure_admin_actor()
+        provider = progress.saved_selection("roster_provider", "FREE-LLM")
+        return _render(templates, request, 4, "Roster", _roster_body(provider))
 
     @app.get("/check", response_class=HTMLResponse)
     def check(request: Request) -> HTMLResponse:
         progress.save_step(5)
+        session.ensure_admin_actor()
         rows = []
         for number, name in enumerate(STEP_NAMES, start=1):
             if name == "Check everything":
@@ -252,6 +432,7 @@ def create_app() -> FastAPI:
             '<section class="panel" aria-labelledby="check-h">'
             '<h2 id="check-h">Check everything</h2>'
             f"{overall}"
+            f"{_review_block()}"
             f'<div class="row"><span class="status">{NOT_RUNNING_MESSAGE}</span></div>'
             f"{_pin_pad()}"
             "</section>"
@@ -276,7 +457,154 @@ def _pin_pad() -> str:
     )
 
 
+def _review_block() -> str:
+    """Render the review/finish summary of every wizard choice (slice 4.5)."""
+    store = html.escape(progress.saved_selection("database_store", "local"))
+    provider = html.escape(progress.saved_selection("models_provider", "FREE-LLM"))
+    skipped = progress.saved_selection("skipped_providers", "")
+    skipped_text = html.escape(skipped) if skipped else "none"
+    preset = html.escape(progress.saved_selection("roster_preset", "Balanced"))
+    entries = html.escape(progress.saved_selection("roster_entries", ""))
+    entries_text = entries if entries else "none"
+    urls = "; ".join(
+        f"{entry.name}={entry.base_url}" for entry in providers_mod.registry.providers()
+    )
+    complete = progress.saved_selection("setup_complete", "") == "true"
+    marker = "setup complete" if complete else "setup in progress"
+    return (
+        '<div class="row"><span class="status">'
+        f"review: database {store}; provider {provider}; skipped {skipped_text}; "
+        f"preset {preset}; roster {entries_text}"
+        "</span></div>"
+        '<div class="row"><span class="status">'
+        f"base URLs: {html.escape(urls)}"
+        "</span></div>"
+        '<div class="row"><span class="status">'
+        f"{marker}"
+        "</span></div>"
+    )
+
+
+def _keys_body(selected: str) -> str:
+    """Render the Keys page: legacy masked row plus one row per provider."""
+    per_row = []
+    for provider in providers_mod.registry.providers():
+        name = html.escape(provider.name)
+        url = html.escape(provider.base_url)
+        vals = html.escape(f'{{"provider": "{provider.name}"}}')
+        per_row.append(
+            "<div class='row'>"
+            f"<span>{name}</span>"
+            f"<span class='status'>{url}</span>"
+            f"<label class='field'>Paste key for {name}"
+            '<input type="password" autocomplete="off">'
+            "</label>"
+            "<button type='button'>Paste</button>"
+            f"<button type='button' hx-post='/keys/test' hx-vals='{vals}' "
+            "hx-target='#keys-result' hx-swap='innerHTML'>Test</button>"
+            f"<button type='button' hx-post='/models/skip' hx-vals='{vals}' "
+            "hx-target='#keys-result' hx-swap='innerHTML'>"
+            f"skip this provider: {name}</button>"
+            "</div>"
+        )
+    legacy_vals = html.escape(f'{{"provider": "{selected}"}}')
+    return (
+        '<section class="panel" aria-labelledby="keys-h">'
+        '<h2 id="keys-h">Keys</h2>'
+        '<div class="row">'
+        '<span class="dot bad" aria-hidden="true"></span>'
+        '<span class="status-word">Needs a key</span>'
+        "<span>provider key</span>"
+        "</div>"
+        f"<div class='row'>{_provider_select(selected)}</div>"
+        + "".join(per_row)
+        + '<div class="row">'
+        '<label class="field">Paste key'
+        '<input id="provider-key" type="password" autocomplete="off">'
+        "</label>"
+        '<button id="paste-key" type="button">Paste</button>'
+        f"<button id='test-key' type='button' hx-post='/keys/test' "
+        f"hx-vals='{legacy_vals}' hx-target='#keys-result' hx-swap='innerHTML'>Test</button>"
+        "</div>"
+        '<div class="row" id="keys-result" aria-live="polite"></div>'
+        '<div class="row"><span class="status">'
+        "Keys ready when pasted: provider key pending"
+        "</span></div>"
+        "</section>"
+    )
+
+
+def _roster_models(provider: str) -> list[str]:
+    """Model options for one provider with a static fallback."""
+    try:
+        models = providers_mod.list_models(provider)
+    except Exception:
+        models = []
+    if models:
+        return models
+    try:
+        fallback = list(providers_mod.registry.get(provider).models)
+    except KeyError:
+        fallback = []
+    return fallback or ["default"]
+
+
+def _roster_body(provider: str) -> str:
+    """Render the Roster page: model dropdown, presets, save (slice 4.5)."""
+    models = _roster_models(provider)
+    options = "".join(
+        f"<option{' selected' if i == 0 else ''}>{html.escape(item)}</option>"
+        for i, item in enumerate(models)
+    )
+    preset = progress.saved_selection("roster_preset", "Balanced")
+    preset_row = "".join(
+        f"<button type='button' hx-post='/roster/preset' "
+        f'hx-vals=\'{{"preset": "{choice}"}}\' hx-target="#roster-result" '
+        "hx-swap='innerHTML'"
+        + (" aria-pressed='true'" if choice == preset else "")
+        + f">{choice}</button>"
+        for choice in ("Balanced", "Max quality", "Budget")
+    )
+    role_rows = []
+    for role in ("Planner", "Reviewer"):
+        role_rows.append(
+            "<div class='row'>"
+            f"<span>{role}</span>"
+            f"<div class='row'>{_provider_select_plain(provider, 'provider-' + role.lower())}</div>"
+            "<label class='field'>Model"
+            f"<select name='model-{role.lower()}'>{options}</select>"
+            "</label>"
+            "</div>"
+        )
+    save_vals = html.escape(
+        '{"entries": [{"role": "planner", "provider": "FREE-LLM", ' '"model": "auto:coding"}]}'
+    )
+    return (
+        '<section class="panel" aria-labelledby="roster-h">'
+        '<h2 id="roster-h">Roster</h2>'
+        f"<div class='row'>{_provider_select(provider)}</div>"
+        '<div class="row">'
+        '<label class="field">Model'
+        f"<select id='roster-model' name='model'>{options}</select>"
+        "</label>"
+        "</div>" + "".join(role_rows) + '<div class="row" role="group" aria-label="quality preset">'
+        f"{preset_row}"
+        "</div>"
+        '<div class="row">'
+        f"<span>roster preset: {html.escape(preset)}</span>"
+        '<button id="test-roster" type="button">Test</button>'
+        f"<button id='save-roster' type='button' hx-post='/roster/save' "
+        f"hx-vals='{save_vals}' hx-target='#roster-result' hx-swap='innerHTML'>"
+        "Save roster</button>"
+        "</div>"
+        '<div class="row" id="roster-result" aria-live="polite"></div>'
+        '<div class="row"><span class="status">Roster ready: one entry assigned</span></div>'
+        "</section>"
+    )
+
+
 def _database_body() -> str:
+    store = html.escape(progress.saved_selection("database_store", "local"))
     return (
         '<section class="panel" aria-labelledby="database-h">'
         '<h2 id="database-h">Database</h2>'
@@ -286,5 +614,19 @@ def _database_body() -> str:
         "<span>local database</span>"
         "</div>"
         '<div class="row"><span class="status">Database ready: local store connected</span></div>'
+        '<div class="row">'
+        f"<span class='status'>store: {store}</span>"
+        "</div>"
+        '<div class="row">'
+        '<label class="field">Paste database secret'
+        '<input id="database-secret" type="password" autocomplete="off">'
+        "</label>"
+        '<button id="paste-database-secret" type="button">Paste</button>'
+        '<button id="test-database" type="button" hx-post="/database/test" '
+        '\'hx-vals=\'{"store": "local"}\' hx-target="#database-result" '
+        'hx-swap="innerHTML">'
+        "Test connection</button>"
+        "</div>"
+        '<div class="row" id="database-result" aria-live="polite"></div>'
         "</section>"
     )
