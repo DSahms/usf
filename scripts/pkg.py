@@ -21,6 +21,11 @@ Approver files (never builder changes): the package manifest itself
 paths in the diff, so the manifest may name a base tag that only comes
 into existence when the prep merge lands, with no re-tag loop.
 
+The approve completion dialog (Windows message box) appears only when
+the USF_APPROVE_DIALOG environment variable is "1". The staged
+APPROVE_<id>.cmd launcher sets it; the self-test and unit tests never
+set it, so no dialog pops up from automation.
+
 Optional overrides (flags only, defaults run the real workflow):
   --root PATH        repo root (default: this script's parent parent).
   --dispatch PATH    dispatch dir (default: D:/dev/OpenAnthropicSeek/usf-dispatch).
@@ -31,6 +36,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -453,12 +459,16 @@ def cmd_approve(args: argparse.Namespace) -> int:
     with open(res_path, "w", encoding="utf-8", newline="") as fh:
         fh.write(result + "\n")
     _write_state(dispatch, pkg_id, STATE_APPROVED, head)
-    try:
-        import ctypes
+    show_dialog = os.environ.get("USF_APPROVE_DIALOG", "") == "1"
+    if show_dialog:
+        try:
+            import ctypes
 
-        ctypes.windll.user32.MessageBoxW(0, result, "Approve", 0x00000000 | 0x00001000 | 0x00040000)
-    except Exception:
-        pass
+            ctypes.windll.user32.MessageBoxW(
+                0, result, "Approve", 0x00000000 | 0x00001000 | 0x00040000
+            )
+        except Exception:
+            pass
     print(result)
     return 0 if head == ls else 1
 

@@ -176,10 +176,20 @@ Report 't8' 'none'
 & git add -A; & git commit -qm 'report'
 Pkg @('closeout', 't8'); if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $dispatch 'SUMMARY_t8.txt') -ErrorAction SilentlyContinue; throw 'closeout t8 should PASS' }
 & git checkout -q main
+if ($env:USF_APPROVE_DIALOG) { throw 'selftest must not set USF_APPROVE_DIALOG (T9)' }
 Pkg @('approve', 't8'); if ($LASTEXITCODE -ne 0) { throw 'approve t8 failed from main' }
 if ((& git rev-parse --abbrev-ref HEAD).Trim() -ne 'main') { throw 'approve t8 did not end on main' }
 if (-not (& git tag --list 'v9.99-t8')) { throw 'tag t8 missing' }
 Write-Host 'T8 APPROVE FROM MAIN: PASS'
+
+# T9: approve dialog is opt-in (USF_APPROVE_DIALOG=1 from the staged launcher only).
+$pkgSrc = Get-Content (Join-Path $realRoot 'scripts\pkg.py') -Raw
+if ($pkgSrc -notmatch 'USF_APPROVE_DIALOG') { throw 'pkg.py has no USF_APPROVE_DIALOG opt-in (T9)' }
+$mbRefs = ([regex]::Matches($pkgSrc, 'MessageBoxW')).Count
+$gateRefs = ([regex]::Matches($pkgSrc, 'USF_APPROVE_DIALOG')).Count
+if ($mbRefs -ne 1) { throw "expected exactly 1 MessageBoxW site, found $mbRefs (T9)" }
+if ($gateRefs -lt 2) { throw "USF_APPROVE_DIALOG must gate the dialog and be documented (T9)" }
+Write-Host 'T9 DIALOG OPT-IN: PASS'
 
 Set-Location $realRoot
 Remove-Item -Recurse -Force $work

@@ -80,13 +80,22 @@ def env(tmp_path: Path) -> tuple[Path, Path]:
     return root, tmp_path / "dispatch"
 
 
-def _pkg(root: Path, dispatch: Path, *args: str) -> subprocess.CompletedProcess[str]:
+def _pkg(
+    root: Path, dispatch: Path, *args: str, extra_env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     dispatch.mkdir(parents=True, exist_ok=True)
+    import os
+
+    run_env = dict(os.environ)
+    run_env.pop("USF_APPROVE_DIALOG", None)
+    if extra_env:
+        run_env.update(extra_env)
     return subprocess.run(
         [sys.executable, str(SCRIPT), "--root", str(root), "--dispatch", str(dispatch), *args],
         capture_output=True,
         text=True,
         check=False,
+        env=run_env,
     )
 
 
@@ -199,3 +208,48 @@ def test_approve_checks_out_package_branch(env: tuple[Path, Path], tmp_path: Pat
     r = _pkg(root, dispatch, "approve", "demo")
     assert r.returncode == 0, r.stderr
     assert _branch(root) == "main"
+
+
+def _approve_setup(root: Path, dispatch: Path, tmp_path: Path) -> None:
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", "-q", str(origin)], check=True)
+    _git(root, "remote", "add", "origin", str(origin))
+    _git(root, "push", "-q", "origin", "main")
+    _pkg(root, dispatch, "prepare", "demo")
+    _git(root, "checkout", "-q", "pkg/demo")
+    _write(root, "notes/n.txt", "x\n")
+    _write(
+        root,
+        "reports/demo.md",
+        "files changed\nx\ntests run\nx\ndeviations\nnone\n"
+        "open questions\nnone\nassumptions\nnone\n"
+        "proposed ledger entry\n- 2026-01-01: demo\n",
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "work")
+    r = _pkg(root, dispatch, "closeout", "demo")
+    assert r.returncode == 0, (dispatch / "SUMMARY_demo.txt").read_text(encoding="utf-8")
+    _git(root, "checkout", "-q", "main")
+
+
+def test_approve_dialog_skipped_by_default(
+    env: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, dispatch = env
+    _approve_setup(root, dispatch, tmp_path)
+    monkeypatch.delenv("USF_APPROVE_DIALOG", raising=False)
+    r = _pkg(root, dispatch, "approve", "demo")
+    assert r.returncode == 0, r.stderr
+    assert (dispatch / "APPROVE_RESULT_demo.txt").exists()
+
+
+def test_approve_dialog_opt_in_does_not_block_headless(
+    env: tuple[Path, Path], tmp_path: Path
+) -> None:
+    # The staged APPROVE launcher sets USF_APPROVE_DIALOG=1; the dialog
+    # itself must never fail a headless run (ctypes guarded, try/except).
+    root, dispatch = env
+    _approve_setup(root, dispatch, tmp_path)
+    r = _pkg(root, dispatch, "approve", "demo", extra_env={"USF_APPROVE_DIALOG": "1"})
+    assert r.returncode == 0, r.stderr
+    assert (dispatch / "APPROVE_RESULT_demo.txt").exists()
