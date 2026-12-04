@@ -36,7 +36,7 @@
     "docs/UI_CONVENTIONS.md",
     "docs/adr/0019-accessibility-operator-input.md",
     "docs/adr/0020-frontend-server-rendered.md",
-    "docs/adr/0006-secrets.md",
+    "docs/adr/0006-secrets-provider.md",
     "docs/slices/slice-4.0-gateway-base-url.md",
     "docs/slices/slice-4.2-operator-session.md",
     "docs/slices/amendments-p4.md"
