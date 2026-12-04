@@ -1,8 +1,8 @@
 {
   "id": "p6",
   "branch": "pkg/p6",
-  "base_tag": "v0.20.9",
-  "tag": "v0.20.10",
+  "base_tag": "v0.20.10",
+  "tag": "v0.20.11",
   "gates": [
     {
       "name": "G1",
