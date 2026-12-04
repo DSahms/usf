@@ -1,5 +1,5 @@
 {
-  "base_tag": "v0.20.12",
+  "base_tag": "v0.20.12p1",
   "branch": "pkg/p7",
   "caps": {
     "max_added_lines_excluding_tests": 2500,
