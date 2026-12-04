@@ -145,3 +145,4 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - Ruling 52: Ruling 54: Closeout leak-screen runs git grep for freellmapi-/fllm- via pkg.py leak_hits(), excluding docs/ and reports/ so documentation quoting the command stays clean. Live key-pattern matches anywhere else fail closeout. Recorded 2026-12-04.
 - Ruling 53: Ruling 55 (test authority) + P6 amendment: supersede accept-21 test_11 original assertion banning all value=; replace with secret-field rule - no value= on password inputs, no zz-fake-key in any input, base-URL value= allowed. Recorded 2026-12-04.
 - Ruling 54: Ruling 58: Leak screen scans added diff lines only (git diff base..HEAD plus-lines for freellmapi-/fllm-, docs/ and reports/ excluded). Whole-tree scope of Ruling 54 superseded: approver-file text at the base never counts; only lines the package adds can fail closeout. Recorded 2026-12-05.
+- 2026-12-04: P6 read surfaces shipped (dashboard, real Check probing,
