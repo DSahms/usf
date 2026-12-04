@@ -16,3 +16,7 @@ build/
 cas/
 .DS_Store
 Thumbs.db
+# USF wizard runtime state (server-side operator files, never committed)
+usf/web/wizard-state.json
+usf/web/session-actors.json
+usf/web/pin-hash.json

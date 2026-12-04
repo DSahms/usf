@@ -158,8 +158,16 @@ def test_10_targets_44px_on_three_pages(live_page: Page, base: str) -> None:
 
 
 def test_11_no_key_material_in_source(client: TestClient) -> None:
+    import re
+
     for path in STEP_PATHS:
         r = client.get(path)
         assert r.status_code == 200
         assert "zz-fake-key" not in r.text
-        assert 'type="password"' in r.text or "value=" not in r.text
+        # Secret-bearing fields (password inputs) must carry no value;
+        # non-secret inputs (e.g. a pasted base URL) may use value=.
+        for tag in re.findall(r"<input[^>]*>", r.text, flags=re.IGNORECASE):
+            lowered = tag.lower()
+            assert "zz-fake-key" not in lowered
+            if 'type="password"' in lowered or "password" in lowered:
+                assert "value=" not in lowered, f"secret value on {path}: {tag}"

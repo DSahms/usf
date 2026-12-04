@@ -149,6 +149,7 @@ Set-Location $clone
 & git checkout -q main
 New-Manifest 't7' 'v9.99-t7' ''
 New-Manifest 't8' 'v9.99-t8' ''
+New-Manifest 't10' 'v9.99-t10' ''
 & git add -A; & git commit -qm 'late manifests'
 & git tag -f v0.1
 Pkg @('prepare', 't7') | Out-Null
@@ -182,7 +183,29 @@ if ((& git rev-parse --abbrev-ref HEAD).Trim() -ne 'main') { throw 'approve t8 d
 if (-not (& git tag --list 'v9.99-t8')) { throw 'tag t8 missing' }
 Write-Host 'T8 APPROVE FROM MAIN: PASS'
 
-# T9: approve dialog is opt-in (USF_APPROVE_DIALOG=1 from the staged launcher only).
+# T10: closeout leak-screen runs git grep with docs//reports exclusions.
+Pkg @('prepare', 't10') | Out-Null
+Set-Location $clone
+& git checkout -q pkg/t10
+New-Item -ItemType Directory -Path (Join-Path $clone 'usf\telemetry') -Force | Out-Null
+Set-Content -Path (Join-Path $clone 'usf\telemetry\ok.txt') -Value 'x' -Encoding UTF8
+New-Item -ItemType Directory -Path (Join-Path $clone 'docs') -Force | Out-Null
+Write-Plain (Join-Path $clone 'docs\PROMPT_RULES.md') 'quote of git grep -l -e freellmapi- -e fllm- in docs'
+Write-Plain (Join-Path $clone 'reports\t10.md') 'quote of fllm- patterns in a report'
+& git add -A; & git commit -qm 'builder work plus doc quotes'
+Report 't10' 'none'
+& git add -A; & git commit -qm 'report'
+Pkg @('closeout', 't10'); if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $dispatch 'SUMMARY_t10.txt') -ErrorAction SilentlyContinue; throw 'closeout t10 should PASS (doc quotes excluded)' }
+$sum10 = Get-Content (Join-Path $dispatch 'SUMMARY_t10.txt') -Raw
+if ($sum10 -notmatch 'PASS leak-screen') { throw 't10 summary must show PASS leak-screen' }
+Set-Content -Path (Join-Path $clone 'usf\telemetry\evil.txt') -Value 'live freellmapi-zz' -Encoding UTF8
+& git add -A; & git commit -qm 'live key pattern'
+Report 't10' 'none'
+& git add -A; & git commit -qm 'report again'
+Pkg @('closeout', 't10'); if ($LASTEXITCODE -eq 0) { throw 'closeout t10 should FAIL (live leak)' }
+$sum10b = Get-Content (Join-Path $dispatch 'SUMMARY_t10.txt') -Raw
+if ($sum10b -notmatch 'FAIL leak-screen') { throw 't10 summary must show FAIL leak-screen' }
+Write-Host 'T10 LEAK-SCREEN EXCLUSIONS: PASS'
 $pkgSrc = Get-Content (Join-Path $realRoot 'scripts\pkg.py') -Raw
 if ($pkgSrc -notmatch 'USF_APPROVE_DIALOG') { throw 'pkg.py has no USF_APPROVE_DIALOG opt-in (T9)' }
 $mbRefs = ([regex]::Matches($pkgSrc, 'MessageBoxW')).Count

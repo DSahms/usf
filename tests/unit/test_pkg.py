@@ -107,6 +107,46 @@ def test_prepare_refuses_dirty_tree(env: tuple[Path, Path]) -> None:
     assert "dirty" in r.stderr
 
 
+def test_leak_hits_excludes_docs_and_reports(env: tuple[Path, Path]) -> None:
+    import importlib.util
+
+    root, _dispatch = env
+    _write(root, "docs/PROMPT_RULES.md", "run git grep -l -e freellmapi- -e fllm-\n")
+    _write(root, "reports/demo.md", "note about fllm- patterns\n")
+    _write(root, "notes/leak.txt", "live key freellmapi-zz\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "leak fixtures")
+    spec = importlib.util.spec_from_file_location("pkgmod", SCRIPT)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    hits = mod.leak_hits(root)
+    assert hits == ["notes/leak.txt"], hits
+
+
+def test_closeout_leak_screen_blocks_live_key(env: tuple[Path, Path]) -> None:
+    root, dispatch = env
+    _pkg(root, dispatch, "prepare", "demo")
+    _git(root, "checkout", "-q", "pkg/demo")
+    _write(root, "notes/n.txt", "live key freellmapi-zz\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "work")
+    _write(
+        root,
+        "reports/demo.md",
+        "files changed\nx\ntests run\nx\ndeviations\nnone\n"
+        "open questions\nnone\nassumptions\nnone\n"
+        "proposed ledger entry\n- 2026-01-01: demo\n",
+    )
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "report")
+    r = _pkg(root, dispatch, "closeout", "demo")
+    assert r.returncode != 0
+    summary = (dispatch / "SUMMARY_demo.txt").read_text(encoding="utf-8")
+    assert "FAIL leak-screen" in summary
+    assert "notes/n.txt" in summary
+
+
 def test_prepare_refuses_existing_branch(env: tuple[Path, Path]) -> None:
     root, dispatch = env
     assert _pkg(root, dispatch, "prepare", "demo").returncode == 0

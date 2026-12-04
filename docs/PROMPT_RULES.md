@@ -17,8 +17,10 @@ Task-specific text overrides this file on conflict.
   logged, stored (database, files, events), echoed, rendered, or committed.
 - Fakes in all tests; no real endpoint is ever contacted (`USF_LIVE_SMOKE`
   stays unset).
-- Leak check over the branch: `git grep -l -e freellmapi- -e fllm-` must
-  print nothing (exit 1).
+- Leak check over the branch: `pkg.py` closeout runs `leak_hits()` on
+  `git grep -l -e freellmapi- -e fllm-`, excluding `docs/` and `reports/`
+  (documentation may quote the command itself). A branch is clean when only
+  excluded paths match.
 
 ## Gates (run in this order, commit after each gate on the package branch)
 1. `pytest <each manifest gate dir> -q --import-mode=importlib` (exact counts

@@ -142,3 +142,5 @@ superseding ADR + version bump + sole approver sign-off. No in-slice edits.
 - 2026-12-04: gateway base_url + operator session accepted (G1 10/10, G2 12/12); package P4 ready for closeout.
 - Ruling 51: Ruling 52: Approve dialog opt-in - pkg.py approve shows the Windows completion dialog only when USF_APPROVE_DIALOG=1, set by the staged APPROVE launcher (pkg-approve.ps1). Self-test, unit tests and direct approve runs never set it, so no dialog pops from automation. Recorded 2026-12-04.
 - 2026-12-04: real wizard accepted (G1 10/10, G2 11/11, G3 12/12); package P5 ready for closeout.
+- Ruling 52: Ruling 54: Closeout leak-screen runs git grep for freellmapi-/fllm- via pkg.py leak_hits(), excluding docs/ and reports/ so documentation quoting the command stays clean. Live key-pattern matches anywhere else fail closeout. Recorded 2026-12-04.
+- Ruling 53: Ruling 55 (test authority) + P6 amendment: supersede accept-21 test_11 original assertion banning all value=; replace with secret-field rule - no value= on password inputs, no zz-fake-key in any input, base-URL value= allowed. Recorded 2026-12-04.

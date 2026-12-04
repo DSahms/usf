@@ -105,6 +105,24 @@ def _approver_files(manifest: dict[str, Any]) -> frozenset[str]:
     return frozenset({"packages/" + manifest["id"] + ".json", manifest["tail_file"]})
 
 
+_LEAK_PATTERNS = ("freellmapi-", "fllm-")
+_LEAK_EXCLUDE_PREFIXES = ("docs/", "reports/")
+
+
+def leak_hits(root: Path) -> list[str]:
+    """Key-pattern matches outside excluded doc/report paths (stdlib only)."""
+    hits: list[str] = []
+    r = _run(root, "git", "grep", "-l", "-e", _LEAK_PATTERNS[0], "-e", _LEAK_PATTERNS[1], "--", ".")
+    for line in r.stdout.splitlines():
+        path = line.strip()
+        if not path:
+            continue
+        if any(path == prefix or _with_slash(path, prefix) for prefix in _LEAK_EXCLUDE_PREFIXES):
+            continue
+        hits.append(path)
+    return hits
+
+
 def _package_state(root: Path, dispatch: Path, manifest: dict[str, Any]) -> str:
     pkg_id = manifest["id"]
     if _read_state(dispatch, pkg_id) == STATE_REJECTED:
@@ -229,6 +247,9 @@ def cmd_closeout(args: argparse.Namespace) -> int:
 
     def check(name: str, ok: bool, detail: str = "") -> None:
         results.append((name, ok, detail))
+
+    leak = leak_hits(root)
+    check("leak-screen", not leak, ",".join(leak) or "clean")
 
     for gate in manifest["gates"]:
         pgate, fgate, egate = _pytest_count(python, root, gate["acceptance_dir"])

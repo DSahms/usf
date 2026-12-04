@@ -1,0 +1,50 @@
+{
+  "id": "p6",
+  "branch": "pkg/p6",
+  "base_tag": "v0.20.9",
+  "tag": "v0.20.10",
+  "gates": [
+    {
+      "name": "G1",
+      "acceptance_dir": "accept-27",
+      "expected_count": 10
+    },
+    {
+      "name": "G2",
+      "acceptance_dir": "accept-28",
+      "expected_count": 11
+    },
+    {
+      "name": "G3",
+      "acceptance_dir": "accept-29",
+      "expected_count": 12
+    }
+  ],
+  "held_out_dir": "D:/dev/OpenAnthropicSeek/usf-heldout/p6",
+  "report_path": "reports/p6.md",
+  "tail_file": "packages/p6.tail.md",
+  "writable_paths": [
+    "docs/slices/",
+    "reports/p6.md",
+    "scripts/start_usf.cmd",
+    "tests/",
+    "usf/services/",
+    "usf/web/"
+  ],
+  "caps": {
+    "max_files": 30,
+    "max_added_lines_excluding_tests": 2500
+  },
+  "context_pack": [
+    "CONVENTIONS.md",
+    "docs/UI_CONVENTIONS.md",
+    "docs/PROMPT_RULES.md",
+    "docs/adr/0019-accessibility-operator-input.md",
+    "docs/adr/0020-frontend-server-rendered.md",
+    "docs/adr/0005-event-partitioning.md",
+    "docs/slices/slice-4.6-dashboard.md",
+    "docs/slices/slice-4.7-real-check.md",
+    "docs/slices/slice-4.8-cells-events.md",
+    "docs/slices/amendments-p6.md"
+  ]
+}
