@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USF Administration - Setup</title>
+<style>
+:root {
+  --bg: #141413;
+  --sidebar: #1c1b1a;
+  --panel: #1f1e1d;
+  --border: #3a3936;
+  --text: #FAF9F5;
+  --muted: #B0AEA5;
+  --accent: #D97757;
+  --on-accent: #141413;
+  --ok: #8FC9A0;
+  --warn: #E3B341;
+  --error: #E2857A;
+  --focus: #D97757;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  min-height: 100vh;
+}
+a { color: var(--text); }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.layout { display: flex; min-height: 100vh; flex-wrap: wrap; min-width: 0; }
+.rail {
+  width: 100%;
+  flex: 1 1 100%;
+  min-width: 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 32px 24px;
+}
+@media (min-width: 700px) {
+  .rail { width: 260px; flex: 0 1 260px; }
+}
+.brand { font-size: 28px; margin: 0 0 8px 0; }
+.rail nav ul { list-style: none; margin: 24px 0 0 0; padding: 0; }
+.rail nav li { margin: 0 0 8px 0; }
+.rail nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.rail nav a[aria-current="step"] { background: var(--panel); border: 1px solid var(--border); }
+main { flex: 1 1 100%; min-width: 0; max-width: 100%; padding: 48px 56px; }
+@media (min-width: 700px) {
+  main { flex: 1 1 320px; }
+}
+@media (max-width: 699px) {
+  main { padding: 24px 16px; }
+}
+h1.page-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 44px;
+  margin: 0 0 8px 0;
+}
+.muted { color: var(--muted); font-size: 14px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 24px 0;
+  max-width: 760px;
+}
+.panel h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  margin: 0 0 16px 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex: 0 0 12px; }
+.dot.bad { background: var(--error); }
+.status-word { min-width: 120px; }
+label.field { display: flex; flex-direction: column; gap: 8px; }
+select, input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 12px;
+  max-width: 100%;
+}
+button {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  min-height: 52px;
+}
+.panel, .row, .step-line, .verdict, h1.page-title, p { overflow-wrap: break-word; max-width: 100%; }
+.panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 12px;
+}
+.step-line { color: var(--muted); font-size: 14px; margin-top: 24px; }
+</style>
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="rail">
+    <p class="brand">USF Admin</p>
+    <nav aria-label="Setup steps">
+      <ul>
+        
+        <li><a href="/database">Step 1: Database</a></li>
+        
+        <li><a href="/models">Step 2: Models</a></li>
+        
+        <li><a href="/keys">Step 3: Keys</a></li>
+        
+        <li><a href="/roster">Step 4: Roster</a></li>
+        
+        <li><a href="/check">Step 5: Check everything</a></li>
+        
+        <li><a href="/dashboard">Step 6: Dashboard</a></li>
+        
+        <li><a href="/cells">Step 7: Cells</a></li>
+        
+        <li><a href="/events">Step 8: Events</a></li>
+        
+        <li><a href="/approvals" aria-current="step">Step 9: Approvals</a></li>
+        
+        <li><a href="/invoke">Step 10: Invoke</a></li>
+        
+        <li><a href="/costs">Step 11: Costs</a></li>
+        
+      </ul>
+    </nav>
+  </aside>
+  <main>
+    <h1 class="page-title">Approvals</h1>
+    <p class="muted">Local administration. This server listens on 127.0.0.1 only.</p>
+    <section class="panel" aria-labelledby="approvals-h"><h2 id="approvals-h">Approvals</h2><div class="row"><span class="status-word">Works</span><span>pending approvals</span></div><div class="row"><span>zz-artifact-1</span><span>spec_draft</span><a href="/approvals/zz-artifact-1/confirm">Review zz-artifact-1</a></div><div class="row"><span>zz-artifact-1</span><span>spec_draft</span><a href="/approvals/zz-artifact-1/confirm">Review zz-artifact-1</a></div><div class="row"><span>override:00000000-0000-0000-0000-000000000001:admin-override</span><span>spec_draft</span><a href="/approvals/override:00000000-0000-0000-0000-000000000001:admin-override/confirm">Review override:00000000-0000-0000-0000-000000000001:admin-override</a></div><div class="row"><form method="post" action="/approvals/override"><label class="field">Override reason<select name="reason"><option>correct-draft</option><option selected>admin-override</option><option>duplicate-superseded</option></select></label><label class="field">Detail<input name="detail" type="text"></label><button type="submit">Record override</button></form></div></section>
+    <p class="step-line">Step 9 of 5 - Saved automatically</p>
+  </main>
+</div>
+</body>
+</html>

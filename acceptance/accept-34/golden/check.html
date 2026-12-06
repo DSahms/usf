@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USF Administration - Setup</title>
+<style>
+:root {
+  --bg: #141413;
+  --sidebar: #1c1b1a;
+  --panel: #1f1e1d;
+  --border: #3a3936;
+  --text: #FAF9F5;
+  --muted: #B0AEA5;
+  --accent: #D97757;
+  --on-accent: #141413;
+  --ok: #8FC9A0;
+  --warn: #E3B341;
+  --error: #E2857A;
+  --focus: #D97757;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  min-height: 100vh;
+}
+a { color: var(--text); }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.layout { display: flex; min-height: 100vh; flex-wrap: wrap; min-width: 0; }
+.rail {
+  width: 100%;
+  flex: 1 1 100%;
+  min-width: 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 32px 24px;
+}
+@media (min-width: 700px) {
+  .rail { width: 260px; flex: 0 1 260px; }
+}
+.brand { font-size: 28px; margin: 0 0 8px 0; }
+.rail nav ul { list-style: none; margin: 24px 0 0 0; padding: 0; }
+.rail nav li { margin: 0 0 8px 0; }
+.rail nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.rail nav a[aria-current="step"] { background: var(--panel); border: 1px solid var(--border); }
+main { flex: 1 1 100%; min-width: 0; max-width: 100%; padding: 48px 56px; }
+@media (min-width: 700px) {
+  main { flex: 1 1 320px; }
+}
+@media (max-width: 699px) {
+  main { padding: 24px 16px; }
+}
+h1.page-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 44px;
+  margin: 0 0 8px 0;
+}
+.muted { color: var(--muted); font-size: 14px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 24px 0;
+  max-width: 760px;
+}
+.panel h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  margin: 0 0 16px 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex: 0 0 12px; }
+.dot.bad { background: var(--error); }
+.status-word { min-width: 120px; }
+label.field { display: flex; flex-direction: column; gap: 8px; }
+select, input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 12px;
+  max-width: 100%;
+}
+button {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  min-height: 52px;
+}
+.panel, .row, .step-line, .verdict, h1.page-title, p { overflow-wrap: break-word; max-width: 100%; }
+.panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 12px;
+}
+.step-line { color: var(--muted); font-size: 14px; margin-top: 24px; }
+</style>
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="rail">
+    <p class="brand">USF Admin</p>
+    <nav aria-label="Setup steps">
+      <ul>
+        
+        <li><a href="/database">Step 1: Database</a></li>
+        
+        <li><a href="/models">Step 2: Models</a></li>
+        
+        <li><a href="/keys">Step 3: Keys</a></li>
+        
+        <li><a href="/roster">Step 4: Roster</a></li>
+        
+        <li><a href="/check" aria-current="step">Step 5: Check everything</a></li>
+        
+        <li><a href="/dashboard">Step 6: Dashboard</a></li>
+        
+        <li><a href="/cells">Step 7: Cells</a></li>
+        
+        <li><a href="/events">Step 8: Events</a></li>
+        
+        <li><a href="/approvals">Step 9: Approvals</a></li>
+        
+        <li><a href="/invoke">Step 10: Invoke</a></li>
+        
+        <li><a href="/costs">Step 11: Costs</a></li>
+        
+      </ul>
+    </nav>
+  </aside>
+  <main>
+    <h1 class="page-title">Check everything</h1>
+    <p class="muted">Local administration. This server listens on 127.0.0.1 only.</p>
+    <section class="panel" aria-labelledby="check-h"><h2 id="check-h">Check everything</h2><div class="row"><span class="dot ok" aria-hidden="true"></span><span class="verdict">Database: Database ready</span></div><div class="row"><span class="dot bad" aria-hidden="true"></span><span class="verdict">Models: Models ready</span></div><div class="row"><span class="dot bad" aria-hidden="true"></span><span class="verdict">Keys: Keys pending</span></div><div class="row"><span class="dot bad" aria-hidden="true"></span><span class="verdict">Roster: Roster ready</span></div><div class="row"><span class="dot ok" aria-hidden="true"></span><span class="verdict">Check everything: Complete</span></div><div class="row"><span class="dot ok" aria-hidden="true"></span><span class="verdict">Database probe: Database ready: local store connected</span></div><div class='row'><span class='status'>FREE-LLM is not running</span></div><div class='row'><span class='status'>freeLLMAPI: probe failure: endpoint not running</span></div><div class='row'><span class='status'>META: probe failure: endpoint not running</span></div><div class="row"><span class="status">review: database local; provider FREE-LLM; skipped none; preset Max quality; roster none</span></div><div class="row"><span class="status">base URLs: FREE-LLM=http://127.0.0.1:4000/v1; freeLLMAPI=http://127.0.0.1:31415/v1; META=https://api.meta.ai/v1</span></div><div class="row"><span class="status">setup in progress</span></div><div class="row"><span class="status">FREE-LLM is not running</span></div><div class="row"><span class="status-word">Optional PIN</span><span>Set a PIN by clicks: press keys then Enter</span></div><div class="row" role="group" aria-label="PIN number pad"><button type="button" data-pin-key="1" aria-label="PIN key 1">1</button><button type="button" data-pin-key="2" aria-label="PIN key 2">2</button><button type="button" data-pin-key="3" aria-label="PIN key 3">3</button><button type="button" data-pin-key="4" aria-label="PIN key 4">4</button><button type="button" data-pin-key="5" aria-label="PIN key 5">5</button><button type="button" data-pin-key="6" aria-label="PIN key 6">6</button><button type="button" data-pin-key="7" aria-label="PIN key 7">7</button><button type="button" data-pin-key="8" aria-label="PIN key 8">8</button><button type="button" data-pin-key="9" aria-label="PIN key 9">9</button><button type="button" data-pin-key="0" aria-label="PIN key 0">0</button><button type="button" data-pin-key="clear" aria-label="Clear PIN">Clear</button><button type="button" data-pin-key="enter" aria-label="Enter PIN">Enter</button></div></section>
+    <p class="step-line">Step 5 of 5 - Saved automatically</p>
+  </main>
+</div>
+</body>
+</html>

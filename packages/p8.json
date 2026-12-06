@@ -1,0 +1,47 @@
+{
+  "base_tag": "v0.20.13p1",
+  "branch": "pkg/p8",
+  "caps": {
+    "max_added_lines_excluding_tests": 3500,
+    "max_files": 40
+  },
+  "context_pack": [
+    "CONVENTIONS.md",
+    "docs/UI_CONVENTIONS.md",
+    "docs/PROMPT_RULES.md",
+    "docs/adr/0019-accessibility-operator-input.md",
+    "docs/adr/0020-frontend-server-rendered.md",
+    "docs/adr/0005-event-partitioning.md",
+    "docs/slices/slice-4.12-visible-failures.md",
+    "docs/slices/slice-4.13-web-split.md",
+    "docs/slices/slice-4.14-single-source.md"
+  ],
+  "gates": [
+    {
+      "acceptance_dir": "accept-33",
+      "expected_count": 12,
+      "name": "G1"
+    },
+    {
+      "acceptance_dir": "accept-34",
+      "expected_count": 12,
+      "name": "G2"
+    },
+    {
+      "acceptance_dir": "accept-35",
+      "expected_count": 10,
+      "name": "G3"
+    }
+  ],
+  "held_out_dir": "D:/dev/OpenAnthropicSeek/usf-heldout/p8",
+  "id": "p8",
+  "report_path": "reports/p8.md",
+  "tag": "v0.20.14",
+  "writable_paths": [
+    "docs/slices/",
+    "reports/p8.md",
+    "tests/",
+    "usf/web/"
+  ],
+  "tail_file": "packages/p8.tail.md"
+}
