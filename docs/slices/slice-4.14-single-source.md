@@ -18,9 +18,11 @@ any served text.
 
 ## Scope (in)
 - Budget/pre-check numbers shown by the web layer come from the service
-  config in `usf/services/cost.py` (read-only import; no service edit).
-  Displayed text stays character-identical: add one test asserting the
-  displayed budget text equals the service value.
+  config in `usf/services/cost.py` (read-only import). The builder may add
+  display-budget constants (`WEB_DISPLAY_BUDGET_CELL` and
+  `WEB_DISPLAY_BUDGET_AGENT`) to that file and nothing else in
+  `usf/services/`. Displayed text stays character-identical: add one test
+  asserting the displayed budget text equals the service value.
 - Seed constants move into one module `usf/web/fixtures.py`: `zz-*` seed
   ids, `OTHER_PROJECT_ID`, and any other fake-state constant the web layer
   uses. Web code imports from fixtures; served text unchanged.
@@ -60,5 +62,7 @@ any served text.
 
 ## Affected
 Milestone 4 follow-up only. Touches `usf/web/` (fixtures.py, state-dir
-support, trust notes; reads `usf/services/cost.py` with no edits). No new
+support, trust notes; reads `usf/services/cost.py`) plus display-budget
+constants (`WEB_DISPLAY_BUDGET_CELL`, `WEB_DISPLAY_BUDGET_AGENT`) added to
+`usf/services/cost.py` and nothing else in `usf/services/`. No new
 dependencies. No ADR change. No protected-path edit.

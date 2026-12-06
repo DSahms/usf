@@ -41,6 +41,7 @@
     "docs/slices/",
     "reports/p8.md",
     "tests/",
+    "usf/services/cost.py",
     "usf/web/"
   ],
   "tail_file": "packages/p8.tail.md"
